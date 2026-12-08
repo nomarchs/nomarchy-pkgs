@@ -1,0 +1,23 @@
+# Maintainer: nomarchs <https://github.com/nomarchs>
+
+pkgname=nomarchy-keyring
+pkgver=20261208
+pkgrel=1
+pkgdesc="Nomarchy keyring"
+arch=(any)
+url="https://github.com/nomarchs/nomarchy-pkgs"
+license=('MIT')
+install=$pkgname.install
+source=("nomarchy.gpg"
+        "nomarchy-revoked"
+        "nomarchy-trusted"
+        "$install")
+
+sha512sums=('cb94fb1c87423f3b5c0646e809b5c394283b612fdea7542a94fb1e0f60013341af7b90964bc3b45a20fec08d408fe4c93bd5e7a226383b8085e42b8910c96b7f'
+            'cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e'
+            '3e2e00ed10bb1e4d7dadd8adc10375a3117a5fef4efa12ddb42c4255976c73b4dbe90d756a4f5e8214e2c69acac685a190cb9bc4acb847371743553013d8537e'
+            'e1beb6dcf1650ee391784549d7c0e2058633d3d8d58a2aa85739218f6c976c0166e2a642450b18dbacded2f9990b27dabe90292f0fd6731cc705016be861b650')
+
+package() {
+    install -D -m0644 -t "${pkgdir}"/usr/share/pacman/keyrings/ 'nomarchy'{.gpg,-trusted,-revoked}
+}
