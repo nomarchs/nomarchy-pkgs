@@ -2,7 +2,7 @@
 # Run each settings package's real _etc_overrides_apply against a scratch root,
 # on Apple Silicon and elsewhere, with cups-browsed installed and not: every
 # override lands on both platforms, and only /etc/os-release differs, staying
-# Arch Linux ARM's symlink on Apple Silicon (nomarchy-pkgs#1857).
+# Arch Linux ARM's symlink on Apple Silicon (omacom/omarchy-pkgs#1857).
 set -euo pipefail
 
 BUILD_ROOT=$(realpath "${BASH_SOURCE[0]%/*}/..")

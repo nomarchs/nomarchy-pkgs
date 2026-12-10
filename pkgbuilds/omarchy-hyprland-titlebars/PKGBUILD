@@ -3,7 +3,7 @@
 pkgname=omarchy-hyprland-titlebars
 pkgver=0.3.0
 pkgrel=5
-pkgdesc="Titlebars for Nomarchy's floating workspaces"
+pkgdesc="Titlebars for floating workspaces in Nomarchy"
 arch=('x86_64' 'aarch64')
 url='https://github.com/omacom/omarchy-hyprland-titlebars'
 license=('BSD-3-Clause' 'MIT')
