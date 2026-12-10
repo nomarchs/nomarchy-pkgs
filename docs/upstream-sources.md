@@ -1,6 +1,6 @@
 # Direct upstream watches
 
-Omarchy owns the recipes in `pkgbuilds/`. `bin/sync-upstream` discovers new
+This repository owns the recipes in `pkgbuilds/`. `bin/sync-upstream` discovers new
 releases directly from project/vendor feeds and updates versions, declared
 release variables, and the source checksums already used by the recipe. It never
 imports upstream PKGBUILDs or runs downloaded build scripts. Architecture support,
@@ -79,42 +79,20 @@ selects a commit from a merged side branch. This uses Git's committer date, not
 the time a commit was pushed, measured from when the run cloned the branch so
 packages pinned from it agree. `BYPASS_MIN_RELEASE_AGE=1` bypasses the hold.
 
-Packages marked `"auto_merge": true` use the hourly group in
-`sync-upstream.yml`; other packages are checked every 6 hours. Both groups
-open their PRs through `package-prs.yml` and auto-merge them as soon as the
-build checks pass. Hourly packages keep their PRs on
-`auto/track-branches-<package>`; the others use `auto/sync-upstream-<package>`.
-Packages that pin the same branch share a PR, so a package whose build fails
-holds back only itself and its branch companions. The hourly group works with
-every provider, not only branch watches, so it also carries release feeds worth
-checking frequently: the browsers, large vendors' apps, Omacom's own projects,
-and vendor binaries that hold fresh releases with `min_release_age`. `bin/sync-upstream --lane
-reviewed|auto-merge|all` selects a lane; the shared workflow passes the lane
-for the dispatched `cadence`. These historical names select cadence, not
-whether the PR auto-merges. Packages that pin the same branch move in lockstep:
-if one of them fails to update, the run restores the others and reports the group as failed. A
-targeted sync includes the other packages watching that branch.
-
-### Enable unattended branch updates
-
-The builder controller box dispatches both groups on systemd timers
-(`ci/dispatch.sh`), because GitHub's own schedule ran them hours late.
-It uses a personal access token so its PRs trigger builds and its merges trigger
-publishing without manual approval. No GitHub App is required.
-
-1. Use a fine-grained PAT with access to **omacom/omarchy-pkgs** and repository
-   **Contents: Read and write** and **Pull requests: Read and write** permissions.
-   Its owner must be trusted by the build workflow (for example, a collaborator).
-   The existing controller PAT can be reused when it has these permissions.
-2. In the repository's
-   [Actions secrets](https://github.com/omacom/omarchy-pkgs/settings/secrets/actions),
-   save the PAT as `PKGS_BOT_TOKEN`. Update this secret when the token is rotated
-   or expires. The built-in Actions `GITHUB_TOKEN` cannot run this unattended chain.
-3. Keep **Allow auto-merge** enabled and require `result`, `self-tests`, and
-   `build-isolation` on `master`; the updater does not request a protection bypass.
-4. Run **Sync Upstream** once from Actions with `cadence: hourly`
-   to verify that its PR builds, auto-merges, and starts **Publish merged packages**.
-   Subsequent runs happen hourly.
+Packages marked `"auto_merge": true` form the `auto-merge` lane, meant to be
+checked hourly; the rest form the `reviewed` lane, meant for every 6 hours.
+`bin/sync-upstream --lane reviewed|auto-merge|all` selects a lane (default
+`all`). Upstream ran each lane from a scheduled workflow that opened one
+auto-merging PR per package; Nomarchy has no such automation yet, so a
+maintainer runs `bin/sync-upstream` and opens the PR by hand. The lane names
+are historical: they select cadence, not whether a PR merges itself. The
+`auto-merge` lane works with every provider, not only branch watches, so it
+also carries release feeds worth checking frequently: the browsers, large
+vendors' apps, Omacom's own projects, and vendor binaries that hold fresh
+releases with `min_release_age`. Packages that pin the same branch move in
+lockstep: if one of them fails to update, the run restores the others and
+reports the group as failed. A targeted sync includes the other packages
+watching that branch.
 
 Checksums retain their algorithms (SHA256, SHA512, BLAKE2, etc.) and source order.
 Changed git sources are hashed with makepkg's git-archive convention. Unchanged
@@ -133,7 +111,7 @@ metadata. `unescape_json` handles JSON strings embedded in a vendor's HTML page.
 ## Maintenance and validation
 
 Running watches locally requires Python 3.11+, Bash, curl, git, jq, Arch's
-`vercmp`, and `bsdtar`. CI installs these in its Arch container.
+`vercmp`, and `bsdtar`.
 
 - Edit packaging and architecture changes directly in PKGBUILD. The old AUR
   overlays have been folded into these recipes and removed.
@@ -147,8 +125,8 @@ Running watches locally requires Python 3.11+, Bash, curl, git, jq, Arch's
 - `python tests/upstream-watch.py` tests update atomicity, architecture coverage,
   version ordering, source hashes and hostile metadata using offline fixtures.
 
-The scheduled workflow continues reviewing completed updates if another package
-fails. The failing recipe stays unchanged and the run still reports failure.
+A run continues with the other packages when one fails. The failing recipe
+stays unchanged and the run still reports failure.
 
 ## Migrated package watches
 
@@ -221,21 +199,6 @@ These packages were already excluded from automatic AUR updates. The migration p
 - RustDesk reads hbb_common from the release gitlink; its existing build-time dependency/toolchain checks remain in force.
 - Spotify uses HTTPS and retains its signed Release/Packages verification.
 - Source and build compatibility still need review when upstream code changes. Direct watches remove AUR recipe churn, not the need to maintain packaging.
-
-## How the sync PRs build
-
-`sync-upstream.yml` (both package groups) and `sync-rebuilds.yml` each run their
-sync once, split the changed recipes into one PR per package with
-`.github/scripts/package-pr-groups.sh`, and hand them to `package-prs.yml`. That
-pushes each PR with the PAT in `PKGS_BOT_TOKEN`, so its builds start without an
-approval hold, and arms auto-merge. A push to an `auto/sync-*` or
-`auto/track-branches-*` branch does not cancel the PR's build in flight: the new
-build waits, then reuses every artifact the finished one uploaded.
-
-A red PR stays open for a maintainer and holds back only its own package. A
-later run updates it if upstream moves again, and closes it once it conflicts
-with `master`. A run started by hand with `packages` updates the same
-per-package PRs a scheduled run would.
 
 ## Declarative providers and hooks
 
@@ -369,7 +332,7 @@ window is enforced
 centrally: whatever reports the release must prove its age via `published_at`,
 or the sync fails. A maintainer deliberately shipping inside the window runs
 `BYPASS_MIN_RELEASE_AGE=1 bin/sync-upstream <package>` locally and merges the
-result through a normal PR; scheduled automation never sets the bypass.
+result through a normal PR; automation must never set the bypass.
 
 A vendor whose feed fits no convention (a Debian package index, a bare
 version.txt) instead provides `.omarchy/upstream.sh`, a hook that reports the
