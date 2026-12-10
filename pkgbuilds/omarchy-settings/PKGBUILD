@@ -11,8 +11,8 @@
 #    omarchy-settings must always carry identical _tag/_commit/pkgver/sha256sums.
 pkgname='omarchy-settings'
 _tag=''
-_commit='ebe09dc8815c11a9c687bfd6f6cd8276d2d2bb1a'
-pkgver=4.5.0.r11.gebe09dc
+_commit='fff7de9bd29f8ace8ee8acb6b2665bce7f4c6adf'
+pkgver=4.5.0.r13.gfff7de9
 pkgrel=1
 pkgdesc='Omarchy user defaults, /etc/skel content, fonts, plymouth theme, and support helpers'
 # Arch-specific because the shipped /etc tree is not the same on every
@@ -135,7 +135,7 @@ if [[ -n "${OMARCHY_SRC:-}" ]]; then
   sha256sums=()
 else
   source=("omarchy::git+https://github.com/nomarchs/nomarchy.git#commit=${_commit}")
-  sha256sums=('e35b807917cc24b16bb3d0ffb9a6b85ae69475a8fe8d0024d051587a1e3e2940')
+  sha256sums=('4f55668feccadf9753436fe8265a2794920dc5c144223ecbd898359fa1bb234a')
 fi
 
 prepare() {
@@ -369,10 +369,10 @@ ID_LIKE=arch
 BUILD_ID="$pkgver"
 VERSION_ID="$pkgver"
 ANSI_COLOR="38;2;158;206;106"
-HOME_URL="https://omarchy.org/"
-DOCUMENTATION_URL="https://learn.omacom.io/2/the-omarchy-manual"
-SUPPORT_URL="https://discord.gg/tXFUdasqhY"
-BUG_REPORT_URL="https://github.com/omacom/omarchy/issues"
+HOME_URL="https://github.com/nomarchs/nomarchy"
+DOCUMENTATION_URL="https://github.com/nomarchs/nomarchy/tree/main/manual"
+SUPPORT_URL="https://github.com/nomarchs/nomarchy/discussions"
+BUG_REPORT_URL="https://github.com/nomarchs/nomarchy/issues"
 LOGO=omarchy
 EOF
   for path in "${_etc_override_paths[@]}"; do
