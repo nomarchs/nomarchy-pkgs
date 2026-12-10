@@ -22,7 +22,6 @@ files=(
   bin/omarchy-hw-platform
   bin/omarchy-security-functions
   bin/omarchy-sudo-passwordless
-  bin/omarchy-upload-log
   config/autostart/limine-snapper-notify.desktop
   config/hypr/hyprland.lua
   default/applications/mimeapps.list

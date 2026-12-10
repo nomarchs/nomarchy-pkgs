@@ -132,7 +132,7 @@ package() {
     local base
     base=$(basename "$bin")
     case "$base" in
-      omarchy-debug|omarchy-debug-idle|omarchy-upload-log)
+      omarchy-debug|omarchy-debug-idle)
         continue
         ;;
       omarchy-sudo-passwordless|omarchy-security-functions)
