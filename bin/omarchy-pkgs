@@ -272,7 +272,7 @@ cmd_pin() {
   if [[ "$dry_run" == true ]]; then
     local scratch pkg status=0
     scratch=$(mktemp -d)
-    trap 'rm -rf "$scratch"' EXIT
+    trap "rm -rf '$scratch'" EXIT
     for pkg in "${RELEASE_PACKAGES[@]}"; do
       cp -r "$BUILD_ROOT/pkgbuilds/$pkg" "$scratch/$pkg"
     done
@@ -331,7 +331,7 @@ cmd_pin() {
 cmd_self_test() {
   local failures=0 scratch
   scratch=$(mktemp -d)
-  trap 'rm -rf "$scratch"' EXIT
+  trap "rm -rf '$scratch'" EXIT
 
   check() {
     local label="$1" expected="$2" got="$3"
