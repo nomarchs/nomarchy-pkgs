@@ -36,12 +36,6 @@ ci_arches() {
   done
 }
 
-# The first CI architecture: the one the release train reads channels through
-# when one architecture's answer stands for all of them.
-reference_arch() {
-  ci_arches | head -1
-}
-
 # Valid package channels, in pipeline order: packages move edge -> rc -> stable
 VALID_MIRRORS="edge rc stable"
 
