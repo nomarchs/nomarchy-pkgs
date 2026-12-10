@@ -5,8 +5,9 @@
 ARCH=${ARCH:-x86_64}
 MIRROR=${MIRROR:-edge}
 
-# Architectures the tooling knows how to build.
-VALID_ARCHES="x86_64 aarch64"
+# Architectures the tooling knows how to build. Recipes shared with upstream
+# still carry their aarch64 entries; nothing here builds or publishes them.
+VALID_ARCHES="x86_64"
 
 validate_arch() {
   case " $VALID_ARCHES " in
@@ -26,7 +27,7 @@ require_valid_arch() {
 # each one a package supports, publish.yml ships them, and anything deciding
 # what a merge has to rebuild (bin/sync-rebuilds) or whether a channel holds a
 # version (bin/omarchy-release) follows this list. CI_ARCHES overrides it.
-CI_ARCHES="${CI_ARCHES:-x86_64 aarch64}"
+CI_ARCHES="${CI_ARCHES:-x86_64}"
 
 ci_arches() {
   local arch
@@ -37,7 +38,7 @@ ci_arches() {
 }
 
 # The first CI architecture: the one the release train reads channels through
-# when one architecture's answer stands for both.
+# when one architecture's answer stands for all of them.
 reference_arch() {
   ci_arches | head -1
 }

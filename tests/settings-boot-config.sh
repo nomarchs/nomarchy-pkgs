@@ -105,8 +105,7 @@ rm "$fixture/etc/sysctl.d/90-omarchy-arp.conf"
 
 # The aarch64 packages also reach Apple Silicon Macs, whose initramfs needs the
 # asahi hook. Source mkinitcpio.conf and the drop-ins in mkinitcpio's order and
-# compare the resulting HOOKS for each kind of aarch64 install. Aurora Macs use
-# omarchy-mac-boot's real 90-94 fragments (omacom/omarchy-mac ff7ce0d4d).
+# compare the resulting HOOKS for each kind of aarch64 install.
 package_aarch64() {
   local recipe=$1 source_tree=$2 out=$3
   (
@@ -145,14 +144,13 @@ effective_hooks() {
   )
 }
 
-# machine NAME MKINITCPIO_HOOKS PACKAGED_ETC [mac-boot]
+# machine NAME MKINITCPIO_HOOKS PACKAGED_ETC
 machine() {
   local root=$scratch/machines/$1
   rm -rf "$root"
   mkdir -p "$root/mkinitcpio.conf.d"
   printf 'HOOKS=(%s)\n' "$2" > "$root/mkinitcpio.conf"
   [[ -z $3 ]] || cp "$3"/*.conf "$root/mkinitcpio.conf.d/"
-  [[ ${4:-} != mac-boot ]] || cp "$fixtures"/omarchy-mac-boot/*.conf "$root/mkinitcpio.conf.d/"
   printf '%s\n' "$root"
 }
 
@@ -167,17 +165,9 @@ legacy_mac='base udev autodetect modconf kms keyboard keymap consolefont block a
 
 # Macs must come out exactly as they would without omarchy-settings' drop-ins.
 check_macs() {
-  local layout=$1 packaged=$2 base
-  for base in "$arch_default" "$snapdragon"; do
-    expect "$layout" "an Aurora Mac" \
-      "$(effective_hooks "$(machine aurora "$base" "$packaged" mac-boot)")" \
-      "$(effective_hooks "$(machine aurora-bare "$base" "" mac-boot)")"
-  done
+  local layout=$1 packaged=$2
   expect "$layout" "a legacy GRUB Mac" \
     "$(effective_hooks "$(machine legacy "$legacy_mac" "$packaged")")" "$legacy_mac"
-  expect "$layout" "a legacy GRUB Mac with the Apple fragments" \
-    "$(effective_hooks "$(machine legacy-boot "$legacy_mac" "$packaged" mac-boot)")" \
-    "$(effective_hooks "$(machine legacy-boot-bare "$legacy_mac" "" mac-boot)")"
 }
 
 layout="HOOKS in omarchy_hooks.conf (v4.0.4)"
@@ -213,14 +203,6 @@ for platform in "" qualcomm generic-aarch64; do
 done
 expect "$layout" "a legacy GRUB Mac" \
   "$(effective_hooks "$(machine legacy "$legacy_mac" "$packaged")" apple-silicon)" "$legacy_mac"
-# An Aurora Mac builds on the systemd baseline and unlocks with sd-encrypt.
-hooks=" $(effective_hooks "$(machine aurora "$arch_default" "$packaged" mac-boot)" apple-silicon) "
-for hook in systemd asahi omarchy-vendorfw omarchy-mac-encrypt sd-encrypt; do
-  [[ $hooks == *" $hook "* ]] || { echo "FAIL: $layout: an Aurora Mac lacks $hook:$hooks" >&2; exit 1; }
-done
-for hook in udev encrypt; do
-  [[ $hooks != *" $hook "* ]] || { echo "FAIL: $layout: an Aurora Mac keeps $hook:$hooks" >&2; exit 1; }
-done
 echo "PASS: $layout: shipped unchanged and backed up; Snapdragon and the Spark get Omarchy's hooks; Macs keep theirs"
 
 # Sources the recipe cannot make safe for Macs stop the aarch64 build, each

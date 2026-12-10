@@ -68,7 +68,7 @@ while [[ $# -gt 0 ]]; do
     echo "Usage: $0 [OPTIONS]"
     echo ""
     echo "Options:"
-    echo "  --arch <arch>        Target architecture (x86_64 or aarch64, default: x86_64)"
+    echo "  --arch <arch>        Target architecture (only x86_64, the default)"
     echo "  --mirror <mirror>    Mirror to use (edge, rc, or stable, default: edge)"
     echo "  --package <names>    Build only the specified package(s) (space-separated)"
     echo "  --dry-run           Show what would build without running makepkg"
@@ -83,7 +83,6 @@ while [[ $# -gt 0 ]]; do
     echo "  Package names should match directories in pkgbuilds/"
     echo ""
     echo "Examples:"
-    echo "  $0 --arch aarch64"
     echo "  $0 --mirror stable"
     echo "  $0 --package yay"
     echo "  $0 --package yay walker cursor-bin"
@@ -168,32 +167,10 @@ mkdir -p "$BUILD_OUTPUT_DIR" "$REPO_DIR" "$SRC_DIR"
 # Check the selected container engine is available
 check_engine
 
-# A foreign target architecture runs under QEMU user emulation. Probe by
-# actually running a container for the target platform: that is the only
-# test that covers both "binfmt not registered" and "registered but broken".
-HOST_ARCH=$(uname -m)
-[[ "$HOST_ARCH" == "arm64" ]] && HOST_ARCH=aarch64
-if [[ "$HOST_ARCH" != "$ARCH" ]]; then
-  PROBE_IMAGE="alpine:3.21"
-  [[ "$CONTAINER_ENGINE" == "podman" ]] && PROBE_IMAGE="docker.io/library/alpine:3.21"
-
-  # Rootless Podman cannot repair host binfmt state itself. Validate the flags
-  # before the basic probe, because an F-only registration can start an ARM
-  # container but silently breaks sudo inside it.
-  if [[ "$CONTAINER_ENGINE" == "podman" ]]; then
-    setup_qemu "$ARCH"
-  fi
-
-  if ! "$CONTAINER_ENGINE" run "${CONTAINER_RUN_ARGS[@]}" --rm "$(get_platform_arg "$ARCH")" "$PROBE_IMAGE" /bin/true >/dev/null 2>&1; then
-    if [[ "$CONTAINER_ENGINE" == "podman" ]]; then
-      print_error "QEMU $ARCH is registered, but the container probe failed"
-      print_info "Refresh the registration with: sudo systemctl restart systemd-binfmt"
-      exit 1
-    else
-      print_info "Setting up QEMU for $ARCH emulation on this $HOST_ARCH host..."
-      setup_qemu "$ARCH"
-    fi
-  fi
+# The builder image is x86_64. Another host can only run it under emulation
+# it has already registered (binfmt_misc); nothing here sets that up.
+if [[ "$(uname -m)" != x86_64 ]]; then
+  print_warning "This $(uname -m) host runs the x86_64 builder only under emulation it has already registered"
 fi
 
 # Clean build-output directory to start fresh, unless the caller seeded it

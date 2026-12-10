@@ -14,16 +14,18 @@ recipe() { # recipe <name> <arches> [package.json]
   echo "${3:-"{\"source\": \"local\"}"}" > "$T/pkgbuilds/$1/.omarchy/package.json"
 }
 recipe everywhere "x86_64 aarch64"
-recipe arm-only "aarch64"
+# A recipe that no longer builds for x86_64.
+recipe x86-dropped "aarch64"
 recipe icon-theme "any"
 sed -i 's/^pkgname=icon-theme$/pkgbase=icons\npkgname=(icons-light icons-dark)/' "$T/pkgbuilds/icon-theme/PKGBUILD"
 
 plan() { OMARCHY_PKGBUILDS="$T/pkgbuilds" "$ROOT/bin/unpublish-plan" "$@" 2>"$T/err"; }
 line() { grep "^$1=" <<<"$out" | cut -d= -f2-; }
 
-out=$(plan --channels "stable" arm-only gone) || fail "arm-only refused: $(cat "$T/err")"
-[[ $(line RETIRE_STABLE_X86_64) == "arm-only gone" && $(line RETIRE_STABLE_AARCH64) == gone ]] &&
+out=$(plan --channels "stable" x86-dropped gone) || fail "x86-dropped refused: $(cat "$T/err")"
+[[ $(line RETIRE_STABLE_X86_64) == "x86-dropped gone" ]] &&
   pass "a dropped architecture and a removed recipe are retired, the rest kept" || fail "arch plan: $out"
+! grep -q AARCH64 <<<"$out" && pass "only x86_64 is planned" || fail "aarch64 planned: $out"
 [[ -z $(line RETIRE_RC_X86_64) ]] && pass "a channel not asked for is left alone" || fail "rc touched: $out"
 
 plan --channels "edge rc stable" everywhere >/dev/null && fail "a package published everywhere was not refused"

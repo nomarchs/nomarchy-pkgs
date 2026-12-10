@@ -6,7 +6,7 @@
 #
 # An entry can go from a channel and architecture no recipe on this checkout
 # publishes it to: its recipe is gone, or it no longer builds for that
-# architecture (pinta is aarch64-only). Every recipe publishes to every
+# architecture. Every recipe publishes to every
 # channel, edge first and the rest by promotion. One a recipe still publishes
 # there would come back on its next publish, so it is
 # kept, and a package kept everywhere it was asked for is refused: that keeps
@@ -23,7 +23,7 @@ set -euo pipefail
 ROOT=$(realpath "${BASH_SOURCE[0]%/*}/..")
 source "$ROOT/helpers/package-metadata.sh"
 PKGBUILDS_DIR=${OMARCHY_PKGBUILDS:-$ROOT/pkgbuilds}
-ARCHES=(x86_64 aarch64)
+ARCHES=(x86_64)
 
 channels=""
 if [[ ${1:-} == --channels ]]; then

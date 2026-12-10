@@ -36,7 +36,7 @@ pack_packages() {
 # already published, so having no file to collect is not an error for them.
 #
 # stdout: one "<mirror> <arch> <file...>" line per slot, edge before rc before
-# stable and x86_64 before aarch64.
+# stable.
 #
 # A plan entry owns the files whose .PKGINFO pkgbase is the one its recipe
 # declares. Two entries may not declare one pkgbase for an architecture: both

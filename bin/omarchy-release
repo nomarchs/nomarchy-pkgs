@@ -41,12 +41,9 @@ PKGS_DB_BASE="${OMARCHY_PKGS_DB_BASE:-https://pkgs.omarchy.org}"
 # before an RC or final release can move forward.
 OBSERVED_ARCH=$(reference_arch)
 RC_DB_URL="$PKGS_DB_BASE/rc/$OBSERVED_ARCH/omarchy.db.tar.zst"
-# The Arch mirrors rc and stable packages are built and run against: Arch's
-# for x86_64, Arch Linux ARM's for aarch64.
+# The Arch mirrors rc and stable packages are built and run against.
 RC_ARCH_MIRROR="${OMARCHY_RC_ARCH_MIRROR:-https://rc-mirror.omarchy.org}"
 STABLE_ARCH_MIRROR="${OMARCHY_STABLE_ARCH_MIRROR:-https://stable-mirror.omarchy.org}"
-RC_ARM_MIRROR="${OMARCHY_RC_ARM_MIRROR:-https://arm-rc-mirror.omarchy.org}"
-STABLE_ARM_MIRROR="${OMARCHY_STABLE_ARM_MIRROR:-https://arm-stable-mirror.omarchy.org}"
 
 SRCDEST_DIR="$BUILD_ROOT/.srcdest"
 MIRROR_CLONE="$SRCDEST_DIR/omarchy"          # bare mirror (shared with bin/omarchy-pkgs)
@@ -242,21 +239,16 @@ mirror_lastsync() {
 
 # A channel's Arch mirror for an architecture: arch_mirror rc|stable <arch>.
 arch_mirror() {
-  local channel="$1" arch="$2"
-  if [[ $arch == "aarch64" ]]; then
-    if [[ $channel == "rc" ]]; then echo "$RC_ARM_MIRROR"; else echo "$STABLE_ARM_MIRROR"; fi
-  else
-    if [[ $channel == "rc" ]]; then echo "$RC_ARCH_MIRROR"; else echo "$STABLE_ARCH_MIRROR"; fi
-  fi
+  local channel="$1"
+  if [[ $channel == "rc" ]]; then echo "$RC_ARCH_MIRROR"; else echo "$STABLE_ARCH_MIRROR"; fi
 }
 
 # Stable packages were built and tested against rc's Arch snapshot. Promoted
 # while the stable mirror still serves an older one, they install against
 # libraries they were not built for (omarchy#15785). The mirror goes first, on
 # every architecture CI publishes: omarchy-mirror-sync-stable-from-rc on the
-# mirror host copies rc's x86_64 snapshot, lastsync included, to stable, and
-# omarchy-mirror-promote-arm on the ARM mirror host Arch Linux ARM's. With an
-# architecture, only that one's mirrors are compared.
+# mirror host copies rc's x86_64 snapshot, lastsync included, to stable. With
+# an architecture, only that one's mirrors are compared.
 stable_mirror_matches_rc() {
   local arch rc stable status=0
   for arch in ${1:-$(ci_arches)}; do
@@ -279,13 +271,7 @@ mirror_sync_hint() {
   if [[ ! $rc =~ ^[0-9]+$ || ! $stable =~ ^[0-9]+$ ]]; then
     echo "Check that $(arch_mirror rc "$arch") and $(arch_mirror stable "$arch") both answer /lastsync, then ship again"
   elif ((stable > rc)); then
-    if [[ $arch == "aarch64" ]]; then
-      echo "Stable is newer than rc, so copying rc to stable would roll it back; find what synced stable from upstream. On the ARM mirror host, give rc stable's snapshot with omarchy-mirror-promote-arm --from omarchy:omarchy-mirror-arm-stable --to omarchy:omarchy-mirror-arm-rc, test rc on it, then ship again"
-    else
-      echo "Stable is newer than rc, so copying rc to stable would roll it back; find what synced stable from upstream. On the mirror host, give rc stable's snapshot with omarchy-mirror-copy-stage --from /mnt/arch-mirror-stable/ --to /mnt/arch-mirror-rc/ --r2 omarchy:omarchy-mirror-rc, test rc on it, then ship again"
-    fi
-  elif [[ $arch == "aarch64" ]]; then
-    echo "On the ARM mirror host, run omarchy-mirror-promote-arm --from omarchy:omarchy-mirror-arm-rc --to omarchy:omarchy-mirror-arm-stable, then ship again"
+    echo "Stable is newer than rc, so copying rc to stable would roll it back; find what synced stable from upstream. On the mirror host, give rc stable's snapshot with omarchy-mirror-copy-stage --from /mnt/arch-mirror-stable/ --to /mnt/arch-mirror-rc/ --r2 omarchy:omarchy-mirror-rc, test rc on it, then ship again"
   else
     echo "Run omarchy-mirror-sync-stable-from-rc on the mirror host, then ship again"
   fi
@@ -470,29 +456,27 @@ iso_checkout() { # prints a usable omarchy-iso checkout, cloning to tmp if neede
   echo "$tmp"
 }
 
-# The ISO builds natively for the machine this runs on: built for the other
-# architecture it would run emulated, slowly and fragile. Each architecture is
-# released from a machine of its own; x86_64 needs no --arch, so it works with
-# an omarchy-iso that predates the option.
-iso_release_command() { # iso_release_command <arch> <version> [--rc]
-  echo "bin/omarchy-iso-release ${3:+$3 }$([[ $1 == x86_64 ]] || echo "--arch $1 ")$2"
+# The ISO is x86_64 and builds natively: built anywhere else it would run
+# emulated, slowly and fragile.
+iso_release_command() { # iso_release_command <version> [--rc]
+  echo "bin/omarchy-iso-release ${2:+$2 }$1"
 }
 
 build_iso() { # build_iso <version> [--rc]
-  local version="$1" rc_flag="${2:-}" dir arch other
-  arch=$(uname -m)
-  other=x86_64
-  [[ $arch == x86_64 ]] && other=aarch64
+  local version="$1" rc_flag="${2:-}" dir
+  if [[ $(uname -m) != x86_64 ]]; then
+    print_warning "The ISO builds on an x86_64 machine: cd omarchy-iso && $(iso_release_command "$version" "$rc_flag")"
+    return 1
+  fi
   dir=$(iso_checkout) || return 1
   if [[ -z "$CONTAINER_ENGINE" ]] || ! "$CONTAINER_ENGINE" info >/dev/null 2>&1; then
     print_warning "No container engine is available — cannot build the ISO here. Run on a Docker or Podman machine:"
-    echo "  cd $dir && $(iso_release_command "$arch" "$version" "$rc_flag")"
+    echo "  cd $dir && $(iso_release_command "$version" "$rc_flag")"
     return 1
   fi
-  print_info "Building ${rc_flag:+RC }$arch ISO $version (this takes a while)..."
-  print_info "The $other ISO builds on a $other machine: cd omarchy-iso && $(iso_release_command "$other" "$version" "$rc_flag")"
+  print_info "Building ${rc_flag:+RC }x86_64 ISO $version (this takes a while)..."
   # shellcheck disable=SC2046 # the command is split into its arguments on purpose
-  (cd "$dir" && PATH="$dir/bin:$PATH" $(iso_release_command "$arch" "$version" "$rc_flag"))
+  (cd "$dir" && PATH="$dir/bin:$PATH" $(iso_release_command "$version" "$rc_flag"))
 }
 
 maybe_iso() { # maybe_iso <version> <rc|final> <iso_mode: ask|yes|no>
@@ -502,7 +486,7 @@ maybe_iso() { # maybe_iso <version> <rc|final> <iso_mode: ask|yes|no>
   no) return 0 ;;
   yes) build_iso "$version" "$rc_flag" ;;
   ask)
-    if confirm "Build and upload the ${kind} $(uname -m) ISO for $version on this machine?"; then
+    if confirm "Build and upload the ${kind} x86_64 ISO for $version on this machine?"; then
       build_iso "$version" "$rc_flag"
     fi
     ;;
@@ -633,11 +617,7 @@ start_dev_train() { # start_dev_train <version>
   for arch in $(ci_arches); do
     stable_mirror_matches_rc "$arch" || continue
     print_warning "rc's $arch Arch mirror still serves stable's snapshot"
-    if [[ $arch == "aarch64" ]]; then
-      echo "A minor/major train tests against a fresh one: run omarchy-mirror-promote-arm --from omarchy:omarchy-mirror-arm --to omarchy:omarchy-mirror-arm-rc on the ARM mirror host first."
-    else
-      echo "A minor/major train tests against a fresh one: run omarchy-mirror-sync-rc on the mirror host first."
-    fi
+    echo "A minor/major train tests against a fresh one: run omarchy-mirror-sync-rc on the mirror host first."
     confirm "Open the train on the current snapshot anyway?" || exit 1
   done
 
@@ -1307,9 +1287,8 @@ cmd_self_test() {
   expect "previous_patch_tag 4.0.2" "$(previous_patch_tag 4.0.2)" "v4.0.1"
   expect "previous_patch_tag 4.0.10" "$(previous_patch_tag 4.0.10)" "v4.0.9"
   expect "rc_tag 4.5.0 3" "$(rc_tag 4.5.0 3)" "v4.5.0-rc3"
-  expect "x86_64 ISO needs no --arch" "$(iso_release_command x86_64 4.5.0rc1 --rc)" "bin/omarchy-iso-release --rc 4.5.0rc1"
-  expect "aarch64 ISO names its arch" "$(iso_release_command aarch64 4.5.0rc1 --rc)" "bin/omarchy-iso-release --rc --arch aarch64 4.5.0rc1"
-  expect "final aarch64 ISO" "$(iso_release_command aarch64 4.5.0)" "bin/omarchy-iso-release --arch aarch64 4.5.0"
+  expect "rc ISO" "$(iso_release_command 4.5.0rc1 --rc)" "bin/omarchy-iso-release --rc 4.5.0rc1"
+  expect "final ISO" "$(iso_release_command 4.5.0)" "bin/omarchy-iso-release 4.5.0"
   expect "edge_promotion_choice a" "$(edge_promotion_choice a)" "all"
   expect "edge_promotion_choice none" "$(edge_promotion_choice ' none ')" "none"
   expect "edge_promotion_choice pkgbases" "$(edge_promotion_choice '  omakade   omacharts ')" "omakade omacharts"
@@ -1342,33 +1321,25 @@ cmd_self_test() {
   expect "follows_dev_branch $DEV_BRANCH" "$(follows_dev_branch "$DEV_BRANCH" && echo yes || echo no)" "yes"
   expect "follows_dev_branch v4-0-6" "$(follows_dev_branch v4-0-6 && echo yes || echo no)" "no"
 
-  # Keep release readiness fail-closed when only one architecture has reached
-  # the requested version. This replaces the network reader for this process;
-  # self-test exits immediately afterwards.
+  # Keep release readiness fail-closed until the published architecture has
+  # reached the requested version. This replaces the network reader for this
+  # process; self-test exits immediately afterwards.
   published_version() {
     case "$2" in
       x86_64) echo "${TEST_X86_VERSION:-4.0.2-1}" ;;
-      aarch64) echo "${TEST_ARM_VERSION:-4.0.2-1}" ;;
     esac
   }
   CI_ARCHES=x86_64
-  expect "x86-only readiness" "$(all_arches_at_version rc 4.0.2 && echo ready || echo blocked)" "ready"
-  CI_ARCHES=aarch64
-  expect "ARM-only readiness" "$(all_arches_at_version rc 4.0.2 && echo ready || echo blocked)" "ready"
-  CI_ARCHES="x86_64 aarch64"
-  TEST_ARM_VERSION=4.0.1-1
-  expect "mixed versions block release" "$(all_arches_at_version rc 4.0.2 && echo ready || echo blocked)" "blocked"
-  TEST_ARM_VERSION=4.0.2-1
-  expect "both architectures ready" "$(all_arches_at_version rc 4.0.2 && echo ready || echo blocked)" "ready"
+  expect "x86_64 readiness" "$(all_arches_at_version rc 4.0.2 && echo ready || echo blocked)" "ready"
+  TEST_X86_VERSION=4.0.1-1
+  expect "an older version blocks release" "$(all_arches_at_version rc 4.0.2 && echo ready || echo blocked)" "blocked"
+  TEST_X86_VERSION=4.0.2-1
 
-  # Ship promotes packages only once stable's Arch mirror serves rc's snapshot,
-  # on every architecture.
+  # Ship promotes packages only once stable's Arch mirror serves rc's snapshot.
   mirror_lastsync() {
     case "$1" in
       "$RC_ARCH_MIRROR") [[ ${TEST_RC_SYNC-1792185002} ]] && echo "${TEST_RC_SYNC-1792185002}" || return 2 ;;
       "$STABLE_ARCH_MIRROR") [[ ${TEST_STABLE_SYNC-1792185002} ]] && echo "${TEST_STABLE_SYNC-1792185002}" || return 2 ;;
-      "$RC_ARM_MIRROR") [[ ${TEST_ARM_RC_SYNC-1792494243} ]] && echo "${TEST_ARM_RC_SYNC-1792494243}" || return 2 ;;
-      "$STABLE_ARM_MIRROR") [[ ${TEST_ARM_STABLE_SYNC-1792494243} ]] && echo "${TEST_ARM_STABLE_SYNC-1792494243}" || return 2 ;;
       *) return 2 ;;
     esac
   }
@@ -1380,19 +1351,6 @@ cmd_self_test() {
   expect "stable ahead of rc is not rolled back" "$(mirror_sync_hint 1792185002 1792286001 | grep -o 'omarchy-mirror-[a-z-]*' | head -1) $(mirror_sync_hint 1792185002 1792286001 | grep -o 'to /mnt/arch-mirror-[a-z]*')" "omarchy-mirror-copy-stage to /mnt/arch-mirror-rc"
   expect "an unreadable mirror suggests no copy" "$(mirror_sync_hint 1792185002 unreadable | grep -o 'omarchy-mirror-sync-[a-z-]*' || echo none)" "none"
   expect "stable behind rc takes rc's snapshot" "$(mirror_sync_hint 1792286001 1792185002 | grep -o 'omarchy-mirror-sync-[a-z-]*')" "omarchy-mirror-sync-stable-from-rc"
-  TEST_STABLE_SYNC=1792185002
-  TEST_ARM_STABLE_SYNC=1791398870
-  expect "an ARM mirror on another snapshot blocks" "$(stable_mirror_matches_rc && echo ready || echo blocked)" "blocked"
-  expect "x86_64 alone is on rc's snapshot" "$(stable_mirror_matches_rc x86_64 && echo ready || echo blocked)" "ready"
-  expect "aarch64 alone is not" "$(stable_mirror_matches_rc aarch64 && echo ready || echo blocked)" "blocked"
-  TEST_ARM_STABLE_SYNC=""
-  expect "an unreadable ARM mirror blocks" "$(stable_mirror_matches_rc && echo ready || echo blocked)" "blocked"
-  CI_ARCHES=x86_64
-  expect "an x86_64-only release does not read the ARM mirrors" "$(stable_mirror_matches_rc && echo ready || echo blocked)" "ready"
-  CI_ARCHES="x86_64 aarch64"
-  expect "ARM stable behind rc takes rc's snapshot" "$(mirror_sync_hint 1792494243 1791398870 aarch64 | grep -o 'omarchy-mirror-promote-arm --from [^ ]* --to [^ ,]*')" "omarchy-mirror-promote-arm --from omarchy:omarchy-mirror-arm-rc --to omarchy:omarchy-mirror-arm-stable"
-  expect "ARM stable ahead of rc is not rolled back" "$(mirror_sync_hint 1791398870 1792494243 aarch64 | grep -o 'omarchy-mirror-promote-arm --from [^ ]* --to [^ ,]*')" "omarchy-mirror-promote-arm --from omarchy:omarchy-mirror-arm-stable --to omarchy:omarchy-mirror-arm-rc"
-  expect "an unreadable ARM mirror names its hosts" "$(mirror_sync_hint 1792494243 unreadable aarch64 | grep -o 'https://arm-[a-z]*-mirror.omarchy.org' | paste -sd' ')" "https://arm-rc-mirror.omarchy.org https://arm-stable-mirror.omarchy.org"
   echo ""
   if ((failures == 0)); then
     print_success "Self-test passed"

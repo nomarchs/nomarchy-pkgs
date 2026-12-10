@@ -6,7 +6,7 @@
 # Setup directories
 ARCH=${ARCH:-x86_64}
 # ARCH selects the repository target for this script, but make and Kbuild also
-# interpret an exported ARCH themselves (Linux calls this target "arm64").
+# interpret an exported ARCH themselves (Linux calls this target "x86").
 # Keep the shell variable local to the orchestrator so PKGBUILDs see CARCH only.
 export -n ARCH
 MIRROR=${MIRROR:-edge}
