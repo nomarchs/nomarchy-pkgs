@@ -5,8 +5,8 @@ The release train runs from `bin/omarchy-release` on a workstation, with
 and starts the two workflows that build and move packages:
 
 - **Build release candidate** (`.github/workflows/release-rc.yml`) builds the
-  `omarchy` and `omarchy-settings` pins on this repository's `rc` branch for
-  both architectures and publishes them to `rc`, then carries the same files
+  `omarchy` and `omarchy-settings` pins on this repository's `rc` branch and
+  publishes them to `rc`, then carries the same files
   to `edge` when they are newer than what edge serves.
 - **Promote channel** (`.github/workflows/promote.yml`) carries one channel
   into the next ([below](#promoting-a-channel)).
@@ -65,16 +65,12 @@ up front with `--promote-edge`, `--promote-edge="omakade omacharts"` or
 `--no-promote-edge`; `--yes` alone carries everything. Anything held back can
 still be [promoted](#promoting-a-channel) later in the train. Every command is
 idempotent — re-runs skip whatever is already done. `ship` refuses to promote
-a commit no RC was cut from. It also waits for the Arch mirrors of every
-architecture: stable packages are only promoted once
-`stable-mirror.omarchy.org` and `arm-stable-mirror.omarchy.org` serve the
-snapshots rc was tested on (each pair's `lastsync` stamps match). On release
-day, run `omarchy-mirror-sync-stable-from-rc` on the mirror host and
-`omarchy-mirror-promote-arm --from omarchy:omarchy-mirror-arm-rc --to
-omarchy:omarchy-mirror-arm-stable` on the ARM mirror host first (see
+a commit no RC was cut from. It also waits for the Arch mirror: stable
+packages are only promoted once `stable-mirror.omarchy.org` serves the
+snapshot rc was tested on (the `lastsync` stamps match). On release day, run
+`omarchy-mirror-sync-stable-from-rc` on the mirror host first (see
 omacom/omarchy-mirror), then `ship`. Snapshots only move forward: a
-feature rc takes a fresh one (`omarchy-mirror-sync-rc`, and
-`omarchy-mirror-promote-arm` from the edge ARM bucket), a patch rc keeps
+feature rc takes a fresh one (`omarchy-mirror-sync-rc`), a patch rc keeps
 the one rc and stable have shared since the last ship, and release day
 copies rc's to stable. Stable never syncs from upstream. If it is ever
 newer than rc, `ship` says so: copying rc over it would roll stable back,
@@ -83,17 +79,15 @@ instead; test rc on that snapshot before shipping. One exception: `ship` carries
 ISO or website step, and a later `ship` exits once stable holds the version
 and the GitHub release exists. Finish a failed ISO or website step by hand.
 
-`rc` and `ship` build the ISO for the machine they run on, natively; built
-for the other architecture it would run emulated. Release the other one from
-a machine of that architecture, in parallel, with the command they print:
-`bin/omarchy-iso-release --rc 4.5.0rc1` in omarchy-iso for x86_64 (uploaded
-as `omarchy-4.5.0rc1.iso`), or with `--arch aarch64` for aarch64 (uploaded as
-`omarchy-4.5.0rc1-aarch64.iso`). Drop `--rc` for a final.
+`rc` and `ship` build the x86_64 ISO natively, so they have to run on an
+x86_64 machine; elsewhere they print the command to run on one:
+`bin/omarchy-iso-release --rc 4.5.0rc1` in omarchy-iso (uploaded as
+`omarchy-4.5.0rc1.iso`). Drop `--rc` for a final.
 
 ## Promoting a channel
 
 Run **Promote channel** (`.github/workflows/promote.yml`) from the Actions
-tab. It works on the bucket directly, both architectures, inside the same
+tab. It works on the bucket directly, inside the same
 lock as merges, and records who ran it and what moved; see
 [Promote a channel](../README.md#promote-a-channel) for what it holds back.
 
