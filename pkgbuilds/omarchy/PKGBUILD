@@ -10,23 +10,23 @@
 #    provenance only (empty when cut from a bare commit). omarchy and
 #    omarchy-settings must always carry identical _tag/_commit/pkgver/sha256sums.
 pkgname='omarchy'
-_tag='v4.5.0'
-_commit='a948d8a6871f446b335258c827648ac5f4e9428b'
-pkgver=4.5.0
-pkgrel=2
+_tag=''
+_commit='3baa4f05a007b81528e341b496ab6581d9623774'
+pkgver=4.5.0.r7.g3baa4f0
+pkgrel=1
 pkgdesc='Beautiful, modern, and opinionated Arch Linux by DHH'
 # The payload is architecture-independent, but the dependency set is not: the
 # boot stack differs per architecture (see depends_x86_64 / depends_aarch64),
 # and makepkg only honours arch-suffixed arrays on arch-specific packages.
 arch=('x86_64' 'aarch64')
-url='https://github.com/omacom/omarchy'
+url='https://github.com/nomarchs/nomarchy'
 license=('MIT')
 conflicts=('omarchy-dev')
 # Hard depends: only packages whose removal would brick the desktop. The ISO
 # pacstraps the full default install set from install/omarchy-base.packages.
 depends=(
   # Omarchy meta
-  'omarchy-keyring'
+  'nomarchy-keyring'
   # The theme intro videos ship on their own, so this package stays small.
   'omarchy-themes-intros'
   # Exact-version pin: omarchy-settings-dev `provides=omarchy-settings`
@@ -96,8 +96,8 @@ if [[ -n "${OMARCHY_SRC:-}" ]]; then
   source=()
   sha256sums=()
 else
-  source=("omarchy::git+https://github.com/omacom/omarchy.git#commit=${_commit}")
-  sha256sums=('bf3220fcc7b9d883a86f1c59efd79ce675fe137cdbb1324e9785c3cc45d01de7')
+  source=("omarchy::git+https://github.com/nomarchs/nomarchy.git#commit=${_commit}")
+  sha256sums=('4ec1560a981064a23e172e9104d28b40444088e97827f1d3d88bb797dc6d55b7')
 fi
 
 prepare() {
