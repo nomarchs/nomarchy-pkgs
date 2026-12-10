@@ -36,7 +36,8 @@ Usage: $0 <command> [options]
 
 Commands:
   pin [<commit-or-ref>]  Pin ${RELEASE_PACKAGES[*]} to a commit, branch or tag
-                         of $UPSTREAM_URL (default: $DEFAULT_REF)
+                         of $UPSTREAM_URL (default: $DEFAULT_REF, or the
+                         pinned commit with --rebuild)
   self-test              Run the version and rewrite tests
 
 Options for pin:
@@ -199,7 +200,6 @@ cmd_pin() {
       ref="$1"; shift ;;
     esac
   done
-  ref="${ref:-$DEFAULT_REF}"
   if [[ "$dry_run" == true && "$do_commit" == true ]]; then
     print_error "--dry-run cannot be combined with --commit or --pr"
     exit 1
@@ -220,6 +220,10 @@ cmd_pin() {
   current_pkgver=$(pkgbuild_var "$omarchy_dir" pkgver)
   current_pkgrel=$(pkgbuild_var "$omarchy_dir" pkgrel)
   current_commit=$(pkgbuild_var "$omarchy_dir" _commit)
+  # A rebuild repackages what is pinned; anything else defaults to the branch tip.
+  if [[ -z "$ref" ]]; then
+    if [[ "$rebuild" == true ]]; then ref="$current_commit"; else ref="$DEFAULT_REF"; fi
+  fi
 
   if [[ -z "$base" ]]; then
     base=$(version_base "$current_pkgver") || {
