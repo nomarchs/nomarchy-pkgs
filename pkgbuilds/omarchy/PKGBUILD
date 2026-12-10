@@ -11,8 +11,8 @@
 #    omarchy-settings must always carry identical _tag/_commit/pkgver/sha256sums.
 pkgname='omarchy'
 _tag=''
-_commit='fff7de9bd29f8ace8ee8acb6b2665bce7f4c6adf'
-pkgver=4.5.0.r13.gfff7de9
+_commit='f53e41bc96a5101bf274c58a84023ac5e632c052'
+pkgver=4.5.0.r14.gf53e41b
 pkgrel=1
 pkgdesc='Beautiful, modern, and opinionated Arch Linux by DHH'
 # The payload is architecture-independent, but the dependency set is not: the
@@ -97,7 +97,7 @@ if [[ -n "${OMARCHY_SRC:-}" ]]; then
   sha256sums=()
 else
   source=("omarchy::git+https://github.com/nomarchs/nomarchy.git#commit=${_commit}")
-  sha256sums=('4f55668feccadf9753436fe8265a2794920dc5c144223ecbd898359fa1bb234a')
+  sha256sums=('9ee48ef4b1d07c71464cbe02c649b415f64c248b9a734504d3caed639053426a')
 fi
 
 prepare() {
@@ -132,7 +132,7 @@ package() {
     local base
     base=$(basename "$bin")
     case "$base" in
-      omarchy-debug|omarchy-debug-idle|omarchy-upload-log)
+      omarchy-debug|omarchy-debug-idle)
         continue
         ;;
       omarchy-sudo-passwordless|omarchy-security-functions)

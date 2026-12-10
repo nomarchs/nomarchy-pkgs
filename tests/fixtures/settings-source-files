@@ -42,7 +42,6 @@ default/nautilus-python/extensions/transcode.py
 default/tensaku/state.toml
 default/libalpm/hooks/05-omarchy-passwordless-revoke.hook
 applications/example.desktop
-bin/omarchy-upload-log
 bin/omarchy-debug
 bin/omarchy-debug-idle
 bin/omarchy-sudo-passwordless
