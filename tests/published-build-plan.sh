@@ -1,7 +1,7 @@
 #!/bin/bash
-# build/build.sh's dry-run plan, which publish.yml reads to decide what to
-# build: it builds new versions and releases, and skips a version the channel
-# already indexes or still holds as an older archive.
+# build/build.sh's dry-run plan, which bin/build reads to decide what to
+# build: it builds new versions and releases, and skips a version the local
+# repository copy already indexes or still holds as an older archive.
 set -euo pipefail
 BUILD_ROOT=$(realpath "${BASH_SOURCE[0]%/*}/..")
 TEST_ROOT=$(mktemp -d)
@@ -42,7 +42,7 @@ for package in current update rebuild; do db_entry "$package" 1-1; done
 printf '%s\n' new-package other-arch rebuild signature-only update | sort > "$TEST_ROOT/expected"
 
 for arch in x86_64; do
-  repo="$TEST_ROOT/pkgs.omarchy.org/edge/$arch"
+  repo="$TEST_ROOT/local-repo/edge/$arch"
   mkdir -p "$repo"
   tar --zstd -cf "$repo/omarchy.db.tar.zst" -C "$TEST_ROOT/db" .
   touch "$repo/omarchy-4.0.3-1-$arch.pkg.tar.zst"
@@ -70,7 +70,7 @@ done
 # database, and a retained archive is only there to see over HTTP. Serve the
 # same channels and plan against them with nothing mounted.
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
-python3 -m http.server --bind 127.0.0.1 --directory "$TEST_ROOT/pkgs.omarchy.org" "$port" >/dev/null 2>&1 &
+python3 -m http.server --bind 127.0.0.1 --directory "$TEST_ROOT/local-repo" "$port" >/dev/null 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null; rm -rf "$TEST_ROOT"' EXIT
 for _ in {1..50}; do

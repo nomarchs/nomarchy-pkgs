@@ -165,7 +165,7 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc=""
 arch=('any')
-url="https://omarchy.org"
+url=""
 license=('MIT')
 
 package() {

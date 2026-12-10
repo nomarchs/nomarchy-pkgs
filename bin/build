@@ -241,7 +241,7 @@ DOCKER_ARGS=(
   -v "$PLAN_DIR:/build-plan"
   -v "$PACKAGE_CACHE_DIR:/var/cache/pacman/pkg"
   -v "$BUILD_ROOT/build-output:/build-output"
-  -v "$REPO_ROOT:/pkgs.omarchy.org:ro"
+  -v "$REPO_ROOT:/local-repo:ro"
   -v "$BUILD_DIR:/build:ro"
   -v "$BUILD_ROOT/helpers:/helpers:ro"
   -v "$BUILD_ROOT/pkgbuilds:/pkgbuilds:ro"
