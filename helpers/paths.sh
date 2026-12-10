@@ -23,10 +23,9 @@ require_valid_arch() {
   fi
 }
 
-# Architectures CI builds and publishes: bin/build-matrix plans a PR build for
-# each one a package supports, publish.yml ships them, and anything deciding
-# what a merge has to rebuild (bin/sync-rebuilds) or whether a channel holds a
-# version (bin/omarchy-release) follows this list. CI_ARCHES overrides it.
+# Architectures the repository is built and published for. Anything deciding
+# what has to be rebuilt (bin/sync-rebuilds) follows this list. CI_ARCHES
+# overrides it.
 CI_ARCHES="${CI_ARCHES:-x86_64}"
 
 ci_arches() {

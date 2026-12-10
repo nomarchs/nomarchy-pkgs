@@ -77,7 +77,6 @@ RUN pacman -Syu --noconfirm && \
         wget \
         curl \
         jq \
-        rclone \
         gnupg && \
     pacman -Scc --noconfirm && \
     rm -rf /var/cache/pacman/pkg/*
@@ -89,9 +88,8 @@ RUN useradd -m -G wheel -s /bin/bash builder && \
     chmod 700 /home/builder/.gnupg && \
     chown -R builder:builder /home/builder
 
-# Every tool downstream of the build (artifact packing, publish-artifact,
-# sync-rebuilds) expects .pkg.tar.zst; pin the extension rather than rely on
-# makepkg.conf's default.
+# Every tool downstream of the build (publishing, sync-rebuilds) expects
+# .pkg.tar.zst; pin the extension rather than rely on makepkg.conf's default.
 RUN sed -i 's/^#MAKEFLAGS=.*/MAKEFLAGS="-j$(nproc)"/' /etc/makepkg.conf && \
     sed -i 's/^COMPRESSZST=.*/COMPRESSZST=(zstd -c -z -q --threads=0 -)/' /etc/makepkg.conf && \
     sed -i "s|^PKGEXT=.*|PKGEXT='.pkg.tar.zst'|" /etc/makepkg.conf && \
