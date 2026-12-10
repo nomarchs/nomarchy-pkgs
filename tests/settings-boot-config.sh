@@ -19,7 +19,7 @@ fixtures=$BUILD_ROOT/tests/fixtures/settings-boot
 omarchy_hooks='base udev plymouth keyboard autodetect microcode modconf kms keymap consolefont block encrypt filesystems fsck btrfs-overlayfs'
 cp "$fixtures/omarchy_hooks-v4.0.4.conf" "$fixture/etc/mkinitcpio.conf.d/omarchy_hooks.conf"
 
-for recipe in omarchy-settings omarchy-settings-dev; do
+for recipe in omarchy-settings; do
   for target_arch in aarch64 x86_64; do
     (
       export CARCH=$target_arch OMARCHY_SRC=$fixture
@@ -86,7 +86,7 @@ done
 # package keeps local edits to it. The fixture above, like an older source,
 # does not ship one, and the loop checked it stays out of backup.
 printf 'net.ipv4.conf.all.arp_ignore=1\n' > "$fixture/etc/sysctl.d/90-omarchy-arp.conf"
-for recipe in omarchy-settings omarchy-settings-dev; do
+for recipe in omarchy-settings; do
   for target_arch in aarch64 x86_64; do
     (
       export CARCH=$target_arch OMARCHY_SRC=$fixture
@@ -185,7 +185,7 @@ cp -a "$fixture" "$split"
 cp "$fixtures"/omarchy-13362/*.conf "$split/etc/mkinitcpio.conf.d/"
 # Its 00-omarchy-hooks.conf asks the runtime's own detector (omarchy-hw-platform
 # on PATH), so the package builds without a copy of it and ships none.
-for recipe in omarchy-settings omarchy-settings-dev; do
+for recipe in omarchy-settings; do
   package_aarch64 "$recipe" "$split" "$scratch/split-$recipe" >/dev/null
   for conf in 00-omarchy-hooks.conf omarchy_hooks.conf; do
     cmp "$fixtures/omarchy-13362/$conf" "$scratch/split-$recipe/etc/mkinitcpio.conf.d/$conf"

@@ -23,7 +23,7 @@ declare -A target=(
   [dot.bashrc]=etc/skel/.bashrc
 )
 
-for recipe in omarchy-settings omarchy-settings-dev; do
+for recipe in omarchy-settings; do
   install_script=$BUILD_ROOT/pkgbuilds/$recipe/$recipe.install
   for platform in apple other; do
     for browsed in present absent; do

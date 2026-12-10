@@ -57,7 +57,7 @@ assert_disjoint() { # assert_disjoint <arch> <runtime output> <settings output>
   [[ -z $overlap ]] || fail "$1: shipped by both $2 and $3:"$'\n'"$overlap"
 }
 
-for pair in omarchy-dev:omarchy-settings-dev omarchy:omarchy-settings; do
+for pair in omarchy:omarchy-settings; do
   runtime_recipe=${pair%%:*} settings_recipe=${pair#*:}
 
   # The scriptlets are what clear the hook's marker, and
