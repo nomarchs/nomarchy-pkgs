@@ -2,7 +2,7 @@
 src/
 build-output/
 cache/
-pkgs.omarchy.org/
+local-repo/
 pkgbuilds/*/.SRCINFO
 pkgbuilds/*/.gitignore
 pkgbuilds/*/src/

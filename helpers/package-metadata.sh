@@ -212,11 +212,9 @@ package_version_is_published() {
   return 1
 }
 
-# A pinned package's version is set per release by bin/omarchy-release on the
-# rc branch, not by whatever the current checkout happens to say. Only the
-# release-candidate build (release-rc.yml, which sets OMARCHY_RC_PINS=1 after
-# taking the rc branch's pins) may build it for rc; otherwise master's shipped
-# pins would try to overwrite an in-flight RC with an older version.
+# A pinned package (omarchy, omarchy-settings) has its version set by
+# bin/omarchy-pkgs pin. The builder's rc and stable mirrors leave it out unless
+# OMARCHY_RC_PINS is set; the default edge build always includes it.
 package_is_pinned() {
   local pkgdir="$1" metadata
   metadata=$(metadata_file_for_dir "$pkgdir")
@@ -231,8 +229,8 @@ package_builds_for_mirror() {
   package_has_pkgbuild "$pkgdir" || return 1
   package_has_metadata "$pkgdir" || return 1
 
-  # Every package publishes to edge. The fast ring also publishes to rc and
-  # stable at merge; everything else reaches them through bin/promote-channel.
+  # Every package builds for edge, the builder's default. The rc and stable
+  # mirrors are kept from upstream's channel model and build the fast ring only.
   case "$mirror" in
     edge)
       return 0
@@ -253,20 +251,6 @@ package_builds_for_mirror() {
       return 1
       ;;
   esac
-}
-
-# Whether bin/promote-channel may carry this package into the given channel:
-# any package not built there natively. Native builds are authoritative —
-# advancing over them could pair a published filename with different bytes,
-# which the R2 cache would never recover from.
-package_moves_to_channel() {
-  local pkgdir="$1" channel="$2"
-  # Pinned packages build natively in rc from the release pin. That the
-  # advancing environment lacks OMARCHY_RC_PINS (so *it* may not build them)
-  # does not make the edge copy movable over the pin's artifact — edge's
-  # version can be ahead of the in-flight RC.
-  [[ "$channel" == "rc" ]] && package_is_pinned "$pkgdir" && return 1
-  ! package_builds_for_mirror "$pkgdir" "$channel"
 }
 
 package_dirs() {
@@ -578,8 +562,7 @@ validate_package_metadata() {
 
   # The fast ring ships one edge build to every channel at once, so nothing
   # rebuilds it when a channel moves under it: a package that needs those
-  # rebuilds reaches rc and stable with the release instead. The rest of the
-  # rule is checked on the built package (helpers/fast-ring-check.sh).
+  # rebuilds reaches rc and stable with the release instead.
   if package_is_fast_ring "$pkgdir" && jq -e '(.rebuild_on // []) | length > 0' "$metadata" >/dev/null; then
     echo "invalid release_ring for $(basename "$pkgdir"): a package with rebuild_on cannot be on the fast ring"
     return 1

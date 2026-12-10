@@ -23,10 +23,9 @@ require_valid_arch() {
   fi
 }
 
-# Architectures CI builds and publishes: bin/build-matrix plans a PR build for
-# each one a package supports, publish.yml ships them, and anything deciding
-# what a merge has to rebuild (bin/sync-rebuilds) or whether a channel holds a
-# version (bin/omarchy-release) follows this list. CI_ARCHES overrides it.
+# Architectures the repository is built and published for. Anything deciding
+# what has to be rebuilt (bin/sync-rebuilds) follows this list. CI_ARCHES
+# overrides it.
 CI_ARCHES="${CI_ARCHES:-x86_64}"
 
 ci_arches() {
@@ -35,12 +34,6 @@ ci_arches() {
     require_valid_arch "$arch"
     echo "$arch"
   done
-}
-
-# The first CI architecture: the one the release train reads channels through
-# when one architecture's answer stands for all of them.
-reference_arch() {
-  ci_arches | head -1
 }
 
 # Valid package channels, in pipeline order: packages move edge -> rc -> stable
@@ -68,7 +61,7 @@ PKGBUILDS_DIR="$BUILD_ROOT/pkgbuilds"
 # A local copy of a channel, mounted into the build container. bin/build
 # creates it empty; with no local database, build/build.sh plans against the
 # channel's published database instead.
-REPO_ROOT="$BUILD_ROOT/pkgs.omarchy.org"
+REPO_ROOT="$BUILD_ROOT/local-repo"
 
 # Function to update architecture and mirror-specific paths
 # Call this after changing ARCH or MIRROR variables

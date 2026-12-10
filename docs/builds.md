@@ -1,13 +1,16 @@
 # How a package builds
 
-`bin/build` is the one builder: PR builds, rebuilds at merge and local builds
-all call it.
+`bin/build` is the one builder: every package Nomarchy publishes is built
+with it on a maintainer's workstation.
 
 ## Dependency resolution
 
 Within one `bin/build` run, the build system handles dependencies between the
-packages it was asked to build. CI builds each package in its own job, so a
-PR's packages do not see each other's fresh builds; they resolve from `edge`.
+packages it was asked to build. Everything else resolves from Arch's
+repositories: the builder does not read the published `[nomarchy]`
+repository, so a package that depends on another one built here is built in
+the same run, or in a later run with `OMARCHY_KEEP_BUILD_WORKSPACE=1` that
+keeps the earlier run's output.
 
 1. Plans dependency order once, including `depends`, `makedepends`,
    `checkdepends`, and their architecture-specific arrays.
@@ -31,30 +34,23 @@ cached builder image cannot cause a partial system upgrade. The existing
 `tests/build-isolation.sh` exercises conflicting package pairs, failed
 prerequisites, resumed builds, cache replacement, and deferred dependencies
 using real containers and pacman transactions. It uses the prepared builder
-image, or an image named by `TEST_BUILDER_IMAGE`; CI builds the small fixture
-image in `tests/build-isolation.Dockerfile`.
+image, or an image named by `TEST_BUILDER_IMAGE`, such as the small fixture
+image `tests/build-isolation.Dockerfile` builds.
 
-## Daily builder images
+## Builder images
 
-`Refresh builder images` builds fresh `edge` environments daily at 04:23 UTC,
-when their inputs change on `master`, and on manual dispatch. The x86_64
-image builds on a native GitHub-hosted runner, without occupying the DO
-package-builder pool. Each candidate must pass `tests/build-isolation.sh`,
-including real package builds, before publication to
-`ghcr.io/omacom/omarchy-pkg-builder`. Only `master` in this repository can
-publish; PR workflows cannot replace the shared images.
-PRs that change image inputs also build and test the candidate on a native
-runner, with a read-only token and no registry publication.
+`bin/build` builds its image, `omarchy-pkg-builder:latest-x86_64-edge`, from
+`build/` before every run (layer-cached, so an unchanged `build/` costs little).
+`OMARCHY_SKIP_BUILDER_IMAGE=1` uses the image already present instead, and
+`bin/clean-docker` removes the images and the build cache to force a fresh one.
 
-The compatibility tag contains the architecture, mirror, and a hash of the
-entire `build/` context, including executable bits and symlink targets but
-excluding checkout timestamps and ownership. This deliberately invalidates
-images when mounted build scripts change too. `v1` identifies the image build
-contract; change it if the invocation or compatibility rules change. Each
-successful refresh also gets a run-specific tag for diagnosis and rollback.
-A failed build, isolation test, or push leaves the previous compatible image
-selected. Scheduled builds use `--pull --no-cache` so unchanged Dockerfiles
-still pick up fresh Arch packages.
+`bin/builder-image` builds a reusable image whose compatibility key contains
+the architecture, mirror, and a hash of the entire `build/` context, including
+executable bits and symlink targets but excluding checkout timestamps and
+ownership. This deliberately invalidates images when mounted build scripts
+change too. `v1` identifies the image build contract; change it if the
+invocation or compatibility rules change. `--fresh` adds `--pull --no-cache`
+so an unchanged Dockerfile still picks up fresh Arch packages.
 
 To build and test a candidate locally:
 
@@ -64,16 +60,5 @@ bin/builder-image build --arch x86_64 --mirror edge --tag builder-candidate:test
 CONTAINER_ENGINE=docker TEST_BUILDER_IMAGE=builder-candidate:test tests/build-isolation.sh
 ```
 
-The workflow uses its repository `GITHUB_TOKEN` with `packages: write`; no
-registry PAT is needed. **One-time setup when the image package is first
-created:** GHCR
-creates the package private. In the `omacom/omarchy-pkg-builder` package
-settings, change visibility to **Public**, then rerun the failed refresh job.
-The workflow checks anonymous registry access before advancing the compatible
-tag, so fork PRs will not be directed to an image they cannot pull. Subsequent
-refreshes preserve that package visibility.
-
-`publish.yml`, `promote.yml`, `release-rc.yml` and `unpublish.yml` pull the
-compatible image to sign and update databases, and build it on the runner when
-no image carries the key yet (a change to `build/` publishes before its image
-refresh has finished). Package build jobs still build their own image on the runner.
+Upstream refreshed and published these images daily from a workflow; Nomarchy
+has no registry image yet.
