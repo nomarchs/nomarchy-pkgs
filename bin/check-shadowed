@@ -1,10 +1,9 @@
 #!/bin/bash
-# Omarchy's pacman.conf lists [omarchy] above [core], [extra] and [multilib], and
-# pacman takes the first repository carrying a name without comparing versions
-# across the rest. So a package here that falls behind Arch is not dead weight:
-# -Syu stops offering the newer official build, and the -Syyuu in
-# omarchy-refresh-pacman downgrades to ours. Publishing a name Arch also ships is
-# a promise to stay ahead of it.
+# Nomarchy's pacman.conf lists [core], [extra] and [multilib] above this
+# repository, and pacman takes the first repository carrying a name without
+# comparing versions across the rest. So a package here under a name Arch also
+# ships is never installed, and one that is listed first somewhere (an older
+# configuration) holds machines back as soon as it falls behind Arch.
 #
 # Arch's repositories in the container are x86_64, so only recipes that build for
 # x86_64 (or any) are compared. An aarch64-only recipe replaces nothing here.
