@@ -12,7 +12,7 @@
   ],
   "rebuilt_against": {
     "x86_64": {
-      "hyprland": "0.56.2-4"
+      "hyprland": "0.57.2-3"
     },
     "aarch64": {
       "hyprland": "0.56.2-7"
