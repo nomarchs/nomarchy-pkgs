@@ -1,7 +1,7 @@
-# Package metadata helpers for Omarchy package build tooling
+# Package metadata helpers for Nomarchy package build tooling
 #
 # Expects package directories in $PKGBUILDS_DIR, each with:
-#   .omarchy/package.json
+#   .nomarchy/package.json
 #
 # Minimal schema (legacy source:aur remains readable for initial imports):
 #   { "source": "local" }
@@ -33,7 +33,7 @@ fi
 
 metadata_file_for_dir() {
   local pkgdir="$1"
-  echo "$pkgdir/.omarchy/package.json"
+  echo "$pkgdir/.nomarchy/package.json"
 }
 
 package_dir_for_name() {
@@ -157,7 +157,7 @@ package_pkgbuild_var() {
   local var="$2"
   local arch="${3:-${ARCH:-x86_64}}"
 
-  (cd "$pkgdir" && env -u OMARCHY_SRC CARCH="$arch" bash -c '
+  (cd "$pkgdir" && env -u NOMARCHY_SRC CARCH="$arch" bash -c '
     source PKGBUILD >/dev/null 2>&1
     rc=$?
     printf "%s\n" "${!1:-}"
@@ -182,7 +182,7 @@ package_arches() {
   local pkgdir="$1"
   local arch="${2:-${ARCH:-x86_64}}"
 
-  (cd "$pkgdir" && env -u OMARCHY_SRC CARCH="$arch" bash -c '
+  (cd "$pkgdir" && env -u NOMARCHY_SRC CARCH="$arch" bash -c '
     source PKGBUILD >/dev/null 2>&1
     printf "%s\n" "${arch[*]}"
   ')
@@ -212,9 +212,9 @@ package_version_is_published() {
   return 1
 }
 
-# A pinned package (omarchy, omarchy-settings) has its version set by
-# bin/omarchy-pkgs pin. The builder's rc and stable mirrors leave it out unless
-# OMARCHY_RC_PINS is set; the default edge build always includes it.
+# A pinned package (nomarchy, nomarchy-settings) has its version set by
+# bin/nomarchy-pkgs pin. The builder's rc and stable mirrors leave it out unless
+# NOMARCHY_RC_PINS is set; the default edge build always includes it.
 package_is_pinned() {
   local pkgdir="$1" metadata
   metadata=$(metadata_file_for_dir "$pkgdir")
@@ -240,7 +240,7 @@ package_builds_for_mirror() {
       # stable: the rc channel's Arch base can be sitting anywhere between
       # stable's snapshot and edge's, so an artifact linked against stable's
       # libraries is not necessarily correct for rc.
-      package_is_pinned "$pkgdir" && { [[ -n "${OMARCHY_RC_PINS:-}" ]]; return; }
+      package_is_pinned "$pkgdir" && { [[ -n "${NOMARCHY_RC_PINS:-}" ]]; return; }
       package_is_fast_ring "$pkgdir"
       ;;
     stable)
@@ -266,7 +266,7 @@ package_dirs() {
 
 package_has_upstream_hook() {
   local pkgdir="$1"
-  [[ -f "$pkgdir/.omarchy/upstream.sh" ]]
+  [[ -f "$pkgdir/.nomarchy/upstream.sh" ]]
 }
 
 package_has_upstream_provider() {
@@ -366,7 +366,7 @@ package_extract_vcs_hash_from_version() {
 package_first_git_source() {
   local pkgdir="$1"
 
-  (cd "$pkgdir" && env -u OMARCHY_SRC bash -c '
+  (cd "$pkgdir" && env -u NOMARCHY_SRC bash -c '
     source PKGBUILD 2>/dev/null
     for s in "${source[@]}"; do
       url="${s#*::}"
@@ -598,5 +598,5 @@ validate_package_metadata() {
 # The runner an entry builds on, as the JSON list runs-on takes: every
 # x86_64 build runs on the droplet pool.
 package_runner() {
-  echo '["self-hosted","omarchy-builder"]'
+  echo '["self-hosted","nomarchy-builder"]'
 }

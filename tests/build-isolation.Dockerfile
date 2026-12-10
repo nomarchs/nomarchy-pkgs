@@ -1,4 +1,4 @@
-# Only the build runner is under test; source-free fixtures need no Omarchy
+# Only the build runner is under test; source-free fixtures need no Nomarchy
 # bootstrap, signing key, mirror, or production repository.
 FROM ghcr.io/archlinux/archlinux:base-devel
 RUN pacman -Syu --noconfirm git jq sudo && \

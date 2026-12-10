@@ -9,30 +9,30 @@ source "$BUILD_ROOT/helpers/message-helpers.sh"
 source "$BUILD_ROOT/helpers/docker-helpers.sh"
 source "$BUILD_ROOT/helpers/paths.sh"
 
-print_header "Omarchy Package Builder"
+print_header "Nomarchy Package Builder"
 
 DRY_RUN=false
 
 # Knobs for builds driven from CI or resumed by hand. Each defaults to the
 # historical behaviour, so an unadorned `bin/build` is unchanged.
 #
-#   OMARCHY_KEEP_BUILD_WORKSPACE=1  keep build-output/$MIRROR/$ARCH instead of
+#   NOMARCHY_KEEP_BUILD_WORKSPACE=1  keep build-output/$MIRROR/$ARCH instead of
 #                                   wiping it, so packages built by an earlier
 #                                   job (or a previous, interrupted run) seed
 #                                   the build database and resolve as
 #                                   dependencies of what builds now.
-#   OMARCHY_SKIP_BUILDER_IMAGE=1    use the omarchy-pkg-builder image already
+#   NOMARCHY_SKIP_BUILDER_IMAGE=1    use the nomarchy-pkg-builder image already
 #                                   present instead of building it; a workflow
 #                                   that builds the image once with an external
 #                                   BuildKit cache can then fan out over many
 #                                   package jobs without each one rebuilding it.
-#   OMARCHY_DEFER_RUNTIME_DEPS=true build the omarchy/omarchy-settings pair
+#   NOMARCHY_DEFER_RUNTIME_DEPS=true build the nomarchy/nomarchy-settings pair
 #                                   with --nodeps (see build/build.sh); only
 #                                   for a pipeline that verifies the install
 #                                   transaction afterwards.
-KEEP_BUILD_WORKSPACE=${OMARCHY_KEEP_BUILD_WORKSPACE:-0}
-SKIP_BUILDER_IMAGE=${OMARCHY_SKIP_BUILDER_IMAGE:-0}
-DEFER_RUNTIME_DEPS=${OMARCHY_DEFER_RUNTIME_DEPS:-false}
+KEEP_BUILD_WORKSPACE=${NOMARCHY_KEEP_BUILD_WORKSPACE:-0}
+SKIP_BUILDER_IMAGE=${NOMARCHY_SKIP_BUILDER_IMAGE:-0}
+DEFER_RUNTIME_DEPS=${NOMARCHY_DEFER_RUNTIME_DEPS:-false}
 
 # Parse command line arguments
 while [[ $# -gt 0 ]]; do
@@ -74,7 +74,7 @@ while [[ $# -gt 0 ]]; do
     echo "  --dry-run           Show what would build without running makepkg"
     echo "  -h, --help           Show this help message"
     echo ""
-    echo "This script builds packages from pkgbuilds/ based on .omarchy/package.json:"
+    echo "This script builds packages from pkgbuilds/ based on .nomarchy/package.json:"
     echo "  --mirror edge:   builds packages not marked skip_build=true"
     echo "  --mirror stable: builds fast-ring packages not marked skip_build=true"
     echo "  --package:       explicitly builds selected packages, even with skip_build=true"
@@ -88,10 +88,10 @@ while [[ $# -gt 0 ]]; do
     echo "  $0 --package yay walker cursor-bin"
     echo ""
     echo "Environment (for CI and resumed builds; defaults keep today's behaviour):"
-    echo "  OMARCHY_KEEP_BUILD_WORKSPACE=1   keep build-output and reuse packages already there"
-    echo "  OMARCHY_SKIP_BUILDER_IMAGE=1     use the existing builder image instead of building it"
-    echo "  OMARCHY_DEFER_RUNTIME_DEPS=true  build the omarchy pair with --nodeps (transaction verified later)"
-    echo "  OMARCHY_PUBLISHED_REPO_URL=<url> channel to plan and resolve against when no local tree exists"
+    echo "  NOMARCHY_KEEP_BUILD_WORKSPACE=1   keep build-output and reuse packages already there"
+    echo "  NOMARCHY_SKIP_BUILDER_IMAGE=1     use the existing builder image instead of building it"
+    echo "  NOMARCHY_DEFER_RUNTIME_DEPS=true  build the nomarchy pair with --nodeps (transaction verified later)"
+    echo "  NOMARCHY_PUBLISHED_REPO_URL=<url> channel to plan and resolve against when no local tree exists"
     echo "                                   (default empty: no fallback, dependencies come from this run)"
     echo ""
     exit 0
@@ -106,11 +106,11 @@ done
 require_valid_arch "$ARCH"
 
 if [[ $DEFER_RUNTIME_DEPS != "false" && $DEFER_RUNTIME_DEPS != "true" ]]; then
-  print_error "OMARCHY_DEFER_RUNTIME_DEPS must be true or false"
+  print_error "NOMARCHY_DEFER_RUNTIME_DEPS must be true or false"
   exit 1
 fi
 
-# Deferring runtime dependencies is only sound for the omarchy pair, and only
+# Deferring runtime dependencies is only sound for the nomarchy pair, and only
 # when both halves are built together: the pair depends on each other and on
 # packages that a sharded pipeline builds in other jobs, and the consumer of
 # this mode installs the assembled set in one verified transaction. Check the
@@ -122,16 +122,16 @@ if [[ $DEFER_RUNTIME_DEPS == "true" ]]; then
   for package in $PACKAGES; do
     ((deferred_count += 1))
     case $package in
-      omarchy|omarchy-dev) deferred_runtime=1 ;;
-      omarchy-settings|omarchy-settings-dev) deferred_settings=1 ;;
+      nomarchy|nomarchy-dev) deferred_runtime=1 ;;
+      nomarchy-settings|nomarchy-settings-dev) deferred_settings=1 ;;
       *)
-        print_error "OMARCHY_DEFER_RUNTIME_DEPS only applies to the omarchy/omarchy-settings pair, not $package"
+        print_error "NOMARCHY_DEFER_RUNTIME_DEPS only applies to the nomarchy/nomarchy-settings pair, not $package"
         exit 1
         ;;
     esac
   done
   if (( deferred_runtime != 1 || deferred_settings != 1 || deferred_count != 2 )); then
-    print_error "OMARCHY_DEFER_RUNTIME_DEPS requires --package with exactly the omarchy pair"
+    print_error "NOMARCHY_DEFER_RUNTIME_DEPS requires --package with exactly the nomarchy pair"
     exit 1
   fi
 fi
@@ -194,7 +194,7 @@ fi
 # already (a workflow building it once with an external BuildKit cache). A
 # missing image is an error rather than a silent rebuild: the point of the
 # flag is that every job runs the same bytes.
-IMAGE_TAG="omarchy-pkg-builder:latest-$ARCH-$MIRROR"
+IMAGE_TAG="nomarchy-pkg-builder:latest-$ARCH-$MIRROR"
 if [[ $SKIP_BUILDER_IMAGE == "1" ]]; then
   if ! "$CONTAINER_ENGINE" image inspect "$IMAGE_TAG" >/dev/null 2>&1; then
     print_error "Prepared builder image is unavailable: $IMAGE_TAG"
@@ -234,8 +234,8 @@ DOCKER_ARGS=(
   -e ARCH="$ARCH"
   -e MIRROR="$MIRROR"
   -e PACKAGES="$PACKAGES"
-  -e OMARCHY_RC_PINS="${OMARCHY_RC_PINS:-}"
-  -e OMARCHY_PUBLISHED_REPO_URL="${OMARCHY_PUBLISHED_REPO_URL-}"
+  -e NOMARCHY_RC_PINS="${NOMARCHY_RC_PINS:-}"
+  -e NOMARCHY_PUBLISHED_REPO_URL="${NOMARCHY_PUBLISHED_REPO_URL-}"
   -e DEFER_RUNTIME_DEPS="$DEFER_RUNTIME_DEPS"
   -e BUILD_PLAN_DIR=/build-plan
   -v "$PLAN_DIR:/build-plan"
@@ -306,15 +306,15 @@ echo "  Blocked:        ${#BLOCKED_PACKAGES[@]}"
 # The release caller supplies a fresh directory. A completed result
 # distinguishes package failures from an interrupted/failed orchestrator;
 # only artifacts belonging to fully successful builds may be published.
-if [[ -n "${OMARCHY_BUILD_RESULT_DIR:-}" ]]; then
-  mkdir -p "$OMARCHY_BUILD_RESULT_DIR"
-  : > "$OMARCHY_BUILD_RESULT_DIR/artifacts"
+if [[ -n "${NOMARCHY_BUILD_RESULT_DIR:-}" ]]; then
+  mkdir -p "$NOMARCHY_BUILD_RESULT_DIR"
+  : > "$NOMARCHY_BUILD_RESULT_DIR/artifacts"
   for package in "${SUCCESSFUL_PACKAGES[@]}"; do
-    cat "$PLAN_DIR/artifacts/$package" >> "$OMARCHY_BUILD_RESULT_DIR/artifacts"
+    cat "$PLAN_DIR/artifacts/$package" >> "$NOMARCHY_BUILD_RESULT_DIR/artifacts"
   done
-  printf '%s\n' "${FAILED_PACKAGES[@]}" | sed '/^$/d' > "$OMARCHY_BUILD_RESULT_DIR/failed"
-  printf '%s\n' "${BLOCKED_PACKAGES[@]}" | sed '/^$/d' > "$OMARCHY_BUILD_RESULT_DIR/blocked"
-  touch "$OMARCHY_BUILD_RESULT_DIR/complete"
+  printf '%s\n' "${FAILED_PACKAGES[@]}" | sed '/^$/d' > "$NOMARCHY_BUILD_RESULT_DIR/failed"
+  printf '%s\n' "${BLOCKED_PACKAGES[@]}" | sed '/^$/d' > "$NOMARCHY_BUILD_RESULT_DIR/blocked"
+  touch "$NOMARCHY_BUILD_RESULT_DIR/complete"
 fi
 
 if (( ${#FAILED_PACKAGES[@]} + ${#BLOCKED_PACKAGES[@]} )); then

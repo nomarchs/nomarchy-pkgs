@@ -1,4 +1,4 @@
-# Maintainer: Omarchy <https://omarchy.org>
+# Maintainer: Nomarchy <https://omarchy.org>
 
 pkgname=superwhisper-bin
 pkgver=1.2.0
@@ -49,7 +49,7 @@ prepare() {
   bsdtar -xf "superwhisper-$pkgver-$CARCH.tar.zst"
   local bundle="superwhisper-omarchy-$CARCH-$_version"
   [[ $(< "$bundle/VERSION") == "$_version" ]] || return 1
-  # Qt 6.12 adds a Color type that shadows Omarchy's palette singleton.
+  # Qt 6.12 adds a Color type that shadows Nomarchy's palette singleton.
   python - "superwhisper-omarchy-$CARCH-$_version/app/assets/omarchy-plugin/superwhisper-panel" <<'PYTHON'
 from pathlib import Path
 import re
@@ -74,7 +74,7 @@ package() {
   local bundle="superwhisper-omarchy-$CARCH-$_version"
   install -dm755 "$pkgdir/opt/superwhisper"
   cp -a --no-preserve=ownership "$bundle/app/." "$pkgdir/opt/superwhisper/"
-  # Omarchy owns its Dictation menu; omit the portable installer's menu writer.
+  # Nomarchy owns its Dictation menu; omit the portable installer's menu writer.
   rm -f "$pkgdir/opt/superwhisper/scripts/omarchy-menu-rows.py"
   install -Dm755 superwhisper "$pkgdir/usr/bin/superwhisper"
   install -Dm644 superwhisper.service "$pkgdir/usr/lib/systemd/user/superwhisper.service"

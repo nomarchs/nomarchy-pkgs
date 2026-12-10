@@ -13,7 +13,7 @@ sudo pacman -U build-output/edge/aarch64/nvidia-sync-*.pkg.tar.zst
 Launch **NVIDIA Sync** from the application menu or run `nvidia-sync`.
 The upstream launcher uses X11; install `xorg-xwayland` on Wayland desktops.
 The **Open Terminal** action uses `xdg-terminal-exec` and your configured
-terminal, including Ghostty on Omarchy. It does not need the AUR
+terminal, including Ghostty on Nomarchy. It does not need the AUR
 `nvidia-sync-terminal-fix` package.
 
 The update watch reads NVIDIA's ARM64 APT index and keeps the upstream

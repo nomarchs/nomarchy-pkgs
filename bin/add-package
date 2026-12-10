@@ -17,7 +17,7 @@ usage() {
   cat <<EOF
 Usage: $0 <package> [OPTIONS]
 
-Create an Omarchy-owned package. --source aur imports a starting recipe once;
+Create an Nomarchy-owned package. --source aur imports a starting recipe once;
 future releases must use an upstream watch, provider, or hook.
 
 Options:
@@ -28,7 +28,7 @@ Options:
   --fast                     Put package in the fast release ring
   --release-ring <ring>      Release ring (currently: fast)
   --scaffold                 For local packages, create a starter PKGBUILD
-  --force                    Overwrite existing .omarchy/package.json
+  --force                    Overwrite existing .nomarchy/package.json
   -h, --help                 Show this help message
 
 Examples:
@@ -113,8 +113,8 @@ case "$RELEASE_RING" in
 esac
 
 PACKAGE_DIR="$PKGBUILDS_DIR/$PACKAGE"
-OMARCHY_DIR="$PACKAGE_DIR/.omarchy"
-METADATA_FILE="$OMARCHY_DIR/package.json"
+NOMARCHY_DIR="$PACKAGE_DIR/.nomarchy"
+METADATA_FILE="$NOMARCHY_DIR/package.json"
 
 if [[ "$SOURCE" == aur && -f "$PACKAGE_DIR/PKGBUILD" ]]; then
   print_error "Refusing to replace the maintained recipe for $PACKAGE"
@@ -132,7 +132,7 @@ print_info "Package: $PACKAGE"
 print_info "Source: $SOURCE"
 [[ -n "$RELEASE_RING" ]] && print_info "Release ring: $RELEASE_RING"
 
-mkdir -p "$OMARCHY_DIR"
+mkdir -p "$NOMARCHY_DIR"
 
 jq_args=(--arg source "$SOURCE")
 jq_filter='{source: $source}'

@@ -4,7 +4,7 @@ pkgbase=ghost
 pkgname=(ghost-runtime ghost)
 pkgver=0.11.3
 pkgrel=1
-pkgdesc="Owner-local AI persona with a character, tools, and an Omarchy-native desktop shell"
+pkgdesc="Owner-local AI persona with a character, tools, and an Nomarchy-native desktop shell"
 arch=('any')
 url="https://github.com/ferdousbhai/ghost"
 license=('Apache-2.0')
@@ -37,8 +37,8 @@ _runtime_optdepends=(
 )
 options=('!debug' '!strip')
 
-# Omarchy's sync-upstream follows the GitHub release named in
-# .omarchy/package.json and rewrites pkgver and both checksum arrays.
+# Nomarchy's sync-upstream follows the GitHub release named in
+# .nomarchy/package.json and rewrites pkgver and both checksum arrays.
 _release="https://github.com/ferdousbhai/ghost/releases/download/v${pkgver}"
 # One runtime archive for every architecture: Bun-target JavaScript, no
 # native modules (verified on aarch64, ghost#52).
@@ -133,7 +133,7 @@ package_ghost-runtime() {
 }
 
 package_ghost() {
-  pkgdesc="Ghost HUD and desktop integration for Omarchy"
+  pkgdesc="Ghost HUD and desktop integration for Nomarchy"
   depends=("ghost-runtime=$pkgver-$pkgrel" "${_ui_depends[@]}")
   conflicts=(ghost-dev)
   install=ghost.install

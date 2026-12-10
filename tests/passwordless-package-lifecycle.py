@@ -79,7 +79,7 @@ fixture_rm() {
   local path
   for path in "$@"; do
     case "$path" in
-      "$FIXTURE_ROOT/etc/sudoers.d/99-omarchy-nopasswd-"*|"$FIXTURE_ROOT/run/omarchy-sudo-passwordless-package-removing") ;;
+      "$FIXTURE_ROOT/etc/sudoers.d/99-nomarchy-nopasswd-"*|"$FIXTURE_ROOT/run/nomarchy-sudo-passwordless-package-removing") ;;
       *) return 2 ;;
     esac
     /usr/bin/rm -f -- "$path" || return 1
@@ -115,9 +115,9 @@ def fixture(root, rule=True, cleanup=True):
         path.mkdir(parents=True, exist_ok=True)
         path.chmod(0o755)
     if rule:
-        (root / "etc/sudoers.d/99-omarchy-nopasswd-alice").write_text("synthetic rule\n")
+        (root / "etc/sudoers.d/99-nomarchy-nopasswd-alice").write_text("synthetic rule\n")
     if cleanup:
-        (root / "etc/tmpfiles.d/omarchy-nopasswd-sudo.conf").write_text("synthetic cleanup\n")
+        (root / "etc/tmpfiles.d/nomarchy-nopasswd-sudo.conf").write_text("synthetic cleanup\n")
 
 
 def run_suite(scriptlet, channel):
@@ -133,53 +133,53 @@ def run_suite(scriptlet, channel):
         else:
             print(f"PASS {channel}: {name}")
 
-    with tempfile.TemporaryDirectory(prefix="omarchy-settings-lifecycle-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="nomarchy-settings-lifecycle-") as temporary:
         base = Path(temporary)
         root = base / "upgrade"
         fixture(root)
         status, _ = run_callback(source, root, "pre_upgrade")
-        check("upgrade revokes rule and blocks publication", (status, (root / "etc/sudoers.d/99-omarchy-nopasswd-alice").exists(), (root / "run/omarchy-sudo-passwordless-package-removing").exists()), (0, False, True))
-        (root / "etc/sudoers.d/99-omarchy-nopasswd-late").write_text("synthetic late rule\n")
+        check("upgrade revokes rule and blocks publication", (status, (root / "etc/sudoers.d/99-nomarchy-nopasswd-alice").exists(), (root / "run/nomarchy-sudo-passwordless-package-removing").exists()), (0, False, True))
+        (root / "etc/sudoers.d/99-nomarchy-nopasswd-late").write_text("synthetic late rule\n")
         status, _ = run_callback(source, root, "post_upgrade")
-        check("upgrade sweeps late rule before clearing blocker", (status, (root / "etc/sudoers.d/99-omarchy-nopasswd-late").exists(), (root / "run/omarchy-sudo-passwordless-package-removing").exists()), (0, False, False))
+        check("upgrade sweeps late rule before clearing blocker", (status, (root / "etc/sudoers.d/99-nomarchy-nopasswd-late").exists(), (root / "run/nomarchy-sudo-passwordless-package-removing").exists()), (0, False, False))
 
         root = base / "remove"
         fixture(root)
         status, _ = run_callback(source, root, "pre_remove")
-        check("removal revokes rule and keeps blocker", (status, (root / "etc/sudoers.d/99-omarchy-nopasswd-alice").exists(), (root / "run/omarchy-sudo-passwordless-package-removing").exists()), (0, False, True))
-        (root / "etc/sudoers.d/99-omarchy-nopasswd-late").write_text("synthetic late rule\n")
+        check("removal revokes rule and keeps blocker", (status, (root / "etc/sudoers.d/99-nomarchy-nopasswd-alice").exists(), (root / "run/nomarchy-sudo-passwordless-package-removing").exists()), (0, False, True))
+        (root / "etc/sudoers.d/99-nomarchy-nopasswd-late").write_text("synthetic late rule\n")
         status, _ = run_callback(source, root, "post_remove")
-        check("removal re-sweeps and leaves publication blocked", (status, (root / "etc/sudoers.d/99-omarchy-nopasswd-late").exists(), (root / "run/omarchy-sudo-passwordless-package-removing").exists()), (0, False, True))
+        check("removal re-sweeps and leaves publication blocked", (status, (root / "etc/sudoers.d/99-nomarchy-nopasswd-late").exists(), (root / "run/nomarchy-sudo-passwordless-package-removing").exists()), (0, False, True))
 
         root = base / "failed-revocation"
         fixture(root, rule=False)
         # A directory in the reserved namespace makes rm -f fail safely.
-        (root / "etc/sudoers.d/99-omarchy-nopasswd-blocked").mkdir()
+        (root / "etc/sudoers.d/99-nomarchy-nopasswd-blocked").mkdir()
         status, _ = run_callback(source, root, "pre_upgrade")
-        check("failed revocation reports failure and retains blocker", (status != 0, (root / "etc/sudoers.d/99-omarchy-nopasswd-blocked").is_dir(), (root / "run/omarchy-sudo-passwordless-package-removing").exists()), (True, True, True))
+        check("failed revocation reports failure and retains blocker", (status != 0, (root / "etc/sudoers.d/99-nomarchy-nopasswd-blocked").is_dir(), (root / "run/nomarchy-sudo-passwordless-package-removing").exists()), (True, True, True))
         status, _ = run_callback(source, root, "post_upgrade")
-        check("failed install cannot certify nonempty namespace", (status != 0, (root / "run/omarchy-sudo-passwordless-package-removing").exists()), (True, True))
-        (root / "etc/sudoers.d/99-omarchy-nopasswd-blocked").rmdir()
+        check("failed install cannot certify nonempty namespace", (status != 0, (root / "run/nomarchy-sudo-passwordless-package-removing").exists()), (True, True))
+        (root / "etc/sudoers.d/99-nomarchy-nopasswd-blocked").rmdir()
         status, _ = run_callback(source, root, "post_upgrade")
-        check("retry recovers after namespace clears", (status, (root / "run/omarchy-sudo-passwordless-package-removing").exists()), (0, False))
+        check("retry recovers after namespace clears", (status, (root / "run/nomarchy-sudo-passwordless-package-removing").exists()), (0, False))
 
         root = base / "missing-cleanup"
         fixture(root, rule=False, cleanup=False)
         status, _ = run_callback(source, root, "post_install")
-        check("fresh install without boot cleanup stays blocked", (status != 0, (root / "run/omarchy-sudo-passwordless-package-removing").exists()), (True, True))
-        (root / "etc/tmpfiles.d/omarchy-nopasswd-sudo.conf").write_text("synthetic cleanup\n")
+        check("fresh install without boot cleanup stays blocked", (status != 0, (root / "run/nomarchy-sudo-passwordless-package-removing").exists()), (True, True))
+        (root / "etc/tmpfiles.d/nomarchy-nopasswd-sudo.conf").write_text("synthetic cleanup\n")
         status, _ = run_callback(source, root, "post_install")
-        check("fresh install retries normally", (status, (root / "run/omarchy-sudo-passwordless-package-removing").exists()), (0, False))
+        check("fresh install retries normally", (status, (root / "run/nomarchy-sudo-passwordless-package-removing").exists()), (0, False))
 
         root = base / "ordinary"
         fixture(root, rule=False)
         status, _ = run_callback(source, root, "post_install")
-        check("ordinary install without grant succeeds", (status, (root / "run/omarchy-sudo-passwordless-package-removing").exists()), (0, False))
+        check("ordinary install without grant succeeds", (status, (root / "run/nomarchy-sudo-passwordless-package-removing").exists()), (0, False))
 
         root = base / "inherited-failglob"
         fixture(root, rule=False)
         status, _ = run_callback(source, root, "post_install", failglob=True)
-        check("no-rule install clears blocker with failglob enabled", (status, (root / "run/omarchy-sudo-passwordless-package-removing").exists(), list((root / "etc/sudoers.d").glob("99-omarchy-nopasswd-*"))), (0, False, []))
+        check("no-rule install clears blocker with failglob enabled", (status, (root / "run/nomarchy-sudo-passwordless-package-removing").exists(), list((root / "etc/sudoers.d").glob("99-nomarchy-nopasswd-*"))), (0, False, []))
 
     for failure in failures:
         print(f"FAIL {channel}: {failure}", file=sys.stderr)
@@ -189,7 +189,7 @@ def run_suite(scriptlet, channel):
 
 def main():
     if len(sys.argv) == 1:
-        scriptlets = [ROOT / "pkgbuilds" / name / f"{name}.install" for name in ("omarchy-settings",)]
+        scriptlets = [ROOT / "pkgbuilds" / name / f"{name}.install" for name in ("nomarchy-settings",)]
     else:
         scriptlets = [Path(path).resolve() for path in sys.argv[1:]]
     results = [run_suite(path, path.parent.name) for path in scriptlets]

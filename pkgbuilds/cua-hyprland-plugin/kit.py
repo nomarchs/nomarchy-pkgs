@@ -61,7 +61,7 @@ def derive(payload, profile_data, verify):
     profile = verify.validate_profile(verify.read_json(profile_data))
     require(profile_data == verify.json_bytes(profile), "profile is not in the kit's canonical form")
     require(set(ABI_RUNTIME) <= set(upstream["runtime"]["packages"]), "upstream profile lacks an ABI runtime package")
-    # Versions may follow Omarchy's own profile_measure.py run; everything else stays Cua's measurement,
+    # Versions may follow Nomarchy's own profile_measure.py run; everything else stays Cua's measurement,
     # so a rebuilt Hyprland, GCC or libstdc++ still needs a new kit.
     packages = profile["runtime"]["packages"]
     expected = dict(upstream, profile_id=profile["profile_id"], package_release=profile["package_release"],

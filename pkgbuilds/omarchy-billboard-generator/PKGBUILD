@@ -1,20 +1,20 @@
 # Maintainer: David Heinemeier Hansson <david@hey.com>
 
 # Upstream ships a release archive plus a SHA256SUMS manifest, which is what
-# the upstream feed in .omarchy/package.json follows. Chromium and ffmpeg are
+# the upstream feed in .nomarchy/package.json follows. Chromium and ffmpeg are
 # runtime dependencies found on PATH, never downloaded.
 
 pkgname=omarchy-billboard-generator
 pkgver=0.2.0
 pkgrel=2
-pkgdesc='Desktop app and CLI that renders animated OMARCHY domain videos'
+pkgdesc='Desktop app and CLI that renders animated NOMARCHY domain videos'
 arch=('any')
 url='https://github.com/llstrk/omarchy-billboard-generator'
 # MIT covers the project's own code and Apache-2.0 and 0BSD the vendored npm
-# dependencies. The Omarchy wordmark, website palettes, taglines and the ttfx
-# animation runtime are Omarchy's own material carried over from omarchy-site,
+# dependencies. The Nomarchy wordmark, website palettes, taglines and the ttfx
+# animation runtime are Nomarchy's own material carried over from nomarchy-site,
 # and PROVENANCE.md says which file is which.
-license=('MIT' 'Apache-2.0' '0BSD' 'OFL-1.1' 'LicenseRef-Omarchy')
+license=('MIT' 'Apache-2.0' '0BSD' 'OFL-1.1' 'LicenseRef-Nomarchy')
 depends=('nodejs>=22' 'chromium' 'ffmpeg' 'xdg-utils')
 makedepends=('npm')
 source=("${pkgname}-${pkgver}.tar.gz::${url}/releases/download/v${pkgver}/${pkgname}.tar.gz")
@@ -67,8 +67,8 @@ package() {
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Omarchy Billboard Generator
-Comment=Create animated Omarchy domain videos locally
+Name=Nomarchy Billboard Generator
+Comment=Create animated Nomarchy domain videos locally
 Exec=omarchy-billboard-app
 Icon=omarchy-billboard-generator
 Terminal=false

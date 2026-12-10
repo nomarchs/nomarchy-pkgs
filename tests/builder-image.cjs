@@ -83,7 +83,7 @@ test('fresh builds refresh package layers and record their compatibility key', t
   assert.ok(build.includes('--pull'));
   assert.ok(build.includes('--load'));
   assert.ok(build.includes('--platform=linux/amd64'));
-  assert.ok(build.includes(`org.omarchy.builder.key=${key}`));
+  assert.ok(build.includes(`org.nomarchy.builder.key=${key}`));
   assert.ok(build.includes('candidate:test'));
 });
 

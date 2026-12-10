@@ -68,7 +68,7 @@ see the same commit. Values available to `version`:
 
 `{version}.r{distance}.g{commit:.7}` gives `1.21.0.r15.gabc1234`, which pacman
 orders above the `1.21.0` release it follows and below `1.21.1`; `omasnap-git`
-uses it. The Omarchy dev pair uses `{version}.r{count}.g{commit:.7}` instead
+uses it. The Nomarchy dev pair uses `{version}.r{count}.g{commit:.7}` instead
 because its published history counted every commit and the number must never
 go down.
 
@@ -188,7 +188,7 @@ in `origin` and has no effect on release selection.
 
 These packages were already excluded from automatic AUR updates. The migration preserves that policy.
 
-`cua-driver-bin` is a deliberate hold: Omarchy bumps it by hand, so a Cua release ships only when a maintainer has verified it. It keeps its `.omarchy/upstream.sh` hook and `min_release_age`, so lifting the hold means removing `"sync": false`. `cua-hyprland-plugin` declares no upstream source, so no automation updates it either.
+`cua-driver-bin` is a deliberate hold: Nomarchy bumps it by hand, so a Cua release ships only when a maintainer has verified it. It keeps its `.nomarchy/upstream.sh` hook and `min_release_age`, so lifting the hold means removing `"sync": false`. `cua-hyprland-plugin` declares no upstream source, so no automation updates it either.
 
 ## Package-specific boundaries
 
@@ -214,7 +214,7 @@ A package declares where its releases come from either as data or, for an
 unusual feed, a small hook.
 
 A vendor shipping tagged GitHub releases is pure data, declared as `upstream`
-in `.omarchy/package.json` with no code at all:
+in `.nomarchy/package.json` with no code at all:
 
 ```json
 "upstream": {
@@ -230,7 +230,7 @@ in `.omarchy/package.json` with no code at all:
 `checksums` names the manifest asset the vendor publishes. A vendor publishing
 none sets `"digests": true` instead, and the checksums come from the SHA-256
 digest GitHub's release API reports for every asset — see
-`pkgbuilds/schist-bin/.omarchy/package.json`. Either way the artifacts
+`pkgbuilds/schist-bin/.nomarchy/package.json`. Either way the artifacts
 themselves are never downloaded.
 
 An architecture may map to an ordered array when its PKGBUILD downloads more
@@ -334,7 +334,7 @@ or the sync fails. A maintainer deliberately shipping inside the window runs
 result through a normal PR; automation must never set the bypass.
 
 A vendor whose feed fits no convention (a Debian package index, a bare
-version.txt) instead provides `.omarchy/upstream.sh`, a hook that reports the
+version.txt) instead provides `.nomarchy/upstream.sh`, a hook that reports the
 newest upstream release as JSON on stdout — declaring both an `upstream` block
 and a hook is an error:
 
@@ -356,14 +356,14 @@ that is equal or older leaves the package alone, so a vendor rolling a release
 back cannot walk the repository backwards.
 
 Hooks should read checksums from whatever manifest the vendor publishes rather
-than downloading the artifacts — see `pkgbuilds/openai-codex-desktop/.omarchy/upstream.sh`,
+than downloading the artifacts — see `pkgbuilds/openai-codex-desktop/.nomarchy/upstream.sh`,
 which reads OpenAI's Debian package index and never fetches the 750 MB of debs
 it describes. Hooks honoring `min_release_age` receive the window as
 `MIN_RELEASE_AGE_SECONDS` and report `published_at` alongside `pkgver`.
 
 `grok-bot` cannot follow that pattern. Cursor's apt index lags the Linux update
 feed the app itself follows, and the feed's digest is for an AppImage.
-`pkgbuilds/grok-bot/.omarchy/upstream.sh` reads the x64 and arm64 feeds, waits
+`pkgbuilds/grok-bot/.nomarchy/upstream.sh` reads the x64 and arm64 feeds, waits
 until both name the same version and commit, and downloads the two `.deb`s at
 that commit only when the version is newer than the recipe. The hook writes
 `_commit` itself: `bin/sync-upstream` rewrites `pkgver` and the checksum arrays,

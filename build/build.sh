@@ -20,7 +20,7 @@ BUILD_OUTPUT_DIR=${BUILD_OUTPUT_DIR:-/build-output/$MIRROR/$ARCH}
 FINAL_OUTPUT_DIR=${FINAL_OUTPUT_DIR:-/local-repo/$MIRROR/$ARCH}
 HELPERS_DIR=${HELPERS_DIR:-/helpers}
 SRC_DIR=${SRC_DIR:-/src}
-# Set by bin/build from OMARCHY_DEFER_RUNTIME_DEPS after it has checked the
+# Set by bin/build from NOMARCHY_DEFER_RUNTIME_DEPS after it has checked the
 # request; re-checked here so the container never trusts a stray value.
 DEFER_RUNTIME_DEPS=${DEFER_RUNTIME_DEPS:-false}
 
@@ -30,16 +30,16 @@ source "$HELPERS_DIR/package-owners.sh"
 # Where the channel's published database is read from for planning: a local
 # copy when one is mounted (the build-plan test uses one), otherwise the public
 # channel, whose URL then also serves as pacman's dependency repository.
-# Set OMARCHY_PUBLISHED_REPO_URL= (empty) to disable the remote fallback.
-PUBLISHED_REPO_URL=${OMARCHY_PUBLISHED_REPO_URL-}
+# Set NOMARCHY_PUBLISHED_REPO_URL= (empty) to disable the remote fallback.
+PUBLISHED_REPO_URL=${NOMARCHY_PUBLISHED_REPO_URL-}
 PUBLISHED_DB_DIR="$FINAL_OUTPUT_DIR"
 PUBLISHED_REPO_SERVER=""
-if [[ ! -f "$FINAL_OUTPUT_DIR/omarchy.db.tar.zst" && ! -f "$FINAL_OUTPUT_DIR/omarchy.db" && -n "$PUBLISHED_REPO_URL" ]]; then
+if [[ ! -f "$FINAL_OUTPUT_DIR/nomarchy.db.tar.zst" && ! -f "$FINAL_OUTPUT_DIR/nomarchy.db" && -n "$PUBLISHED_REPO_URL" ]]; then
   remote_channel="$PUBLISHED_REPO_URL/$MIRROR/$ARCH"
-  remote_db_dir=$(mktemp -d /tmp/omarchy-published.XXXXXX) || exit 1
+  remote_db_dir=$(mktemp -d /tmp/nomarchy-published.XXXXXX) || exit 1
   # Cache-bust: the channel sits behind a CDN that serves a stale database
   # for a while after a sync.
-  if curl -fsSL "$remote_channel/omarchy.db.tar.zst?$(date +%s)" -o "$remote_db_dir/omarchy.db.tar.zst"; then
+  if curl -fsSL "$remote_channel/nomarchy.db.tar.zst?$(date +%s)" -o "$remote_db_dir/nomarchy.db.tar.zst"; then
     PUBLISHED_DB_DIR="$remote_db_dir"
     PUBLISHED_REPO_SERVER="$remote_channel"
     echo "==> No local published tree; planning against $remote_channel"
@@ -60,16 +60,16 @@ if [[ $DEFER_RUNTIME_DEPS == "true" ]]; then
   for package in $PACKAGES; do
     ((deferred_count += 1))
     case $package in
-      omarchy|omarchy-dev) deferred_runtime=1 ;;
-      omarchy-settings|omarchy-settings-dev) deferred_settings=1 ;;
+      nomarchy|nomarchy-dev) deferred_runtime=1 ;;
+      nomarchy-settings|nomarchy-settings-dev) deferred_settings=1 ;;
       *)
-        echo "Runtime dependency deferral only applies to the omarchy pair, not $package" >&2
+        echo "Runtime dependency deferral only applies to the nomarchy pair, not $package" >&2
         exit 1
         ;;
     esac
   done
   if (( deferred_runtime != 1 || deferred_settings != 1 || deferred_count != 2 )); then
-    echo "Runtime dependency deferral requires exactly the omarchy pair" >&2
+    echo "Runtime dependency deferral requires exactly the nomarchy pair" >&2
     exit 1
   fi
 fi
@@ -96,30 +96,30 @@ if [[ "$DRY_RUN" != true ]]; then
   # image is layer-cached, so its glibc drifts behind the mirror while makepkg
   # -s pulls makedepends from the freshly synced database -- a partial upgrade
   # that breaks the new packages (imagemagick wanting GLIBC_2.44, etc).
-  # Done before the Omarchy repos are added so only core/extra participate.
+  # Done before the Nomarchy repos are added so only core/extra participate.
   echo "==> Updating build container packages..."
   sudo pacman -Syu --noconfirm || exit 1
 
-  # Configure Omarchy repositories for dependency resolution
-  echo "==> Configuring Omarchy repositories for dependency resolution..."
+  # Configure Nomarchy repositories for dependency resolution
+  echo "==> Configuring Nomarchy repositories for dependency resolution..."
 
-  # Always add omarchy-build repo first (for incremental builds). Repository
+  # Always add nomarchy-build repo first (for incremental builds). Repository
   # order is pacman's priority order, so this must precede the official repos;
   # otherwise pacman can select an older official package with the same name.
   # Packages in build-output are unsigned, so use SigLevel = Never.
-  sudo sed -i "/^\[core\]$/i [omarchy-build]\nSigLevel = Never\nServer = file://$BUILD_OUTPUT_DIR\n" /etc/pacman.conf
-  echo "  -> omarchy-build (priority 1): $BUILD_OUTPUT_DIR"
+  sudo sed -i "/^\[core\]$/i [nomarchy-build]\nSigLevel = Never\nServer = file://$BUILD_OUTPUT_DIR\n" /etc/pacman.conf
+  echo "  -> nomarchy-build (priority 1): $BUILD_OUTPUT_DIR"
 
   # Initialize empty build database if it doesn't exist
   cd "$BUILD_OUTPUT_DIR" || exit 1
-  if [[ ! -f "omarchy-build.db.tar.zst" ]]; then
+  if [[ ! -f "nomarchy-build.db.tar.zst" ]]; then
     # Create an empty database
-    repo-add omarchy-build.db.tar.zst >/dev/null 2>&1 || exit 1
-    ln -sf omarchy-build.db.tar.zst omarchy-build.db || exit 1
+    repo-add nomarchy-build.db.tar.zst >/dev/null 2>&1 || exit 1
+    ln -sf nomarchy-build.db.tar.zst nomarchy-build.db || exit 1
   fi
   # Fold any packages already in the workspace into the database, whether
   # they came with an existing database or were dropped in by an earlier
-  # workflow job (OMARCHY_KEEP_BUILD_WORKSPACE). Without this a seeded
+  # workflow job (NOMARCHY_KEEP_BUILD_WORKSPACE). Without this a seeded
   # workspace with no database would leave those packages invisible to
   # dependency resolution.
   staged_packages=()
@@ -133,8 +133,8 @@ if [[ "$DRY_RUN" != true ]]; then
     # outputs or overwrite the new version with an older kept artifact.
     if [[ ! -e "$BUILD_PLAN_DIR/repository-initialized" ]]; then
       echo "==> Rebuilding build database from existing packages..."
-      repo-add omarchy-build.db.tar.zst "${staged_packages[@]}" >/dev/null 2>&1 || exit 1
-      ln -sf omarchy-build.db.tar.zst omarchy-build.db || exit 1
+      repo-add nomarchy-build.db.tar.zst "${staged_packages[@]}" >/dev/null 2>&1 || exit 1
+      ln -sf nomarchy-build.db.tar.zst nomarchy-build.db || exit 1
     fi
     # A resumed/repeated build can produce different bytes under the same
     # filename. Never let the shared download cache substitute older bytes
@@ -145,15 +145,15 @@ if [[ "$DRY_RUN" != true ]]; then
   fi
   touch "$BUILD_PLAN_DIR/repository-initialized" || exit 1
 
-  # Add omarchy repo if it has a database (stable packages). The local tree
-  # is trusted as-is; the public channel is verified against the omarchy
+  # Add nomarchy repo if it has a database (stable packages). The local tree
+  # is trusted as-is; the public channel is verified against the nomarchy
   # keyring the image already carries.
-  if [[ -f "$FINAL_OUTPUT_DIR/omarchy.db.tar.zst" ]] || [[ -f "$FINAL_OUTPUT_DIR/omarchy.db" ]]; then
-    sudo sed -i "/^\[core\]$/i [omarchy]\nSigLevel = Optional TrustAll\nServer = file://$FINAL_OUTPUT_DIR\n" /etc/pacman.conf
-    echo "  -> omarchy (priority 2): $FINAL_OUTPUT_DIR"
+  if [[ -f "$FINAL_OUTPUT_DIR/nomarchy.db.tar.zst" ]] || [[ -f "$FINAL_OUTPUT_DIR/nomarchy.db" ]]; then
+    sudo sed -i "/^\[core\]$/i [nomarchy]\nSigLevel = Optional TrustAll\nServer = file://$FINAL_OUTPUT_DIR\n" /etc/pacman.conf
+    echo "  -> nomarchy (priority 2): $FINAL_OUTPUT_DIR"
   elif [[ -n "$PUBLISHED_REPO_SERVER" ]]; then
-    sudo sed -i "/^\[core\]$/i [omarchy]\nSigLevel = Required DatabaseOptional\nServer = $PUBLISHED_REPO_SERVER\n" /etc/pacman.conf
-    echo "  -> omarchy (priority 2): $PUBLISHED_REPO_SERVER"
+    sudo sed -i "/^\[core\]$/i [nomarchy]\nSigLevel = Required DatabaseOptional\nServer = $PUBLISHED_REPO_SERVER\n" /etc/pacman.conf
+    echo "  -> nomarchy (priority 2): $PUBLISHED_REPO_SERVER"
   fi
 
   # Sync pacman database
@@ -191,10 +191,10 @@ LOCAL_VERSION_CACHE_LOADED=false
 LOCAL_VERSION_CACHE_DB=""
 
 load_local_versions() {
-  local db="$PUBLISHED_DB_DIR/omarchy.db.tar.zst"
+  local db="$PUBLISHED_DB_DIR/nomarchy.db.tar.zst"
 
   if [[ ! -f "$db" ]]; then
-    db="$PUBLISHED_DB_DIR/omarchy.db"
+    db="$PUBLISHED_DB_DIR/nomarchy.db"
   fi
 
   [[ -f "$db" ]] || return 0
@@ -263,11 +263,11 @@ should_build_for_arch() {
 
 # For VCS packages, makepkg recalculates pkgver() before the build. If the
 # recalculated pkgver differs from the static PKGBUILD value, makepkg resets
-# pkgrel to 1. That is right for stock VCS packages, but wrong for Omarchy's
+# pkgrel to 1. That is right for stock VCS packages, but wrong for Nomarchy's
 # patched AUR packages where sync-aur intentionally applies a dotted local
 # pkgrel suffix (for example 1.1) to sort above the upstream/AUR package.
 # Refresh pkgver once, then restore the local dotted pkgrel before the real
-# build so the produced package filename carries the Omarchy revision.
+# build so the produced package filename carries the Nomarchy revision.
 refresh_vcs_pkgver_preserving_local_pkgrel() {
   local pkg="$1"
   local pkgbuild="PKGBUILD"
@@ -278,7 +278,7 @@ refresh_vcs_pkgver_preserving_local_pkgrel() {
   original_pkgver=$(bash -c 'source PKGBUILD 2>/dev/null; echo "${pkgver:-}"')
   original_pkgrel=$(bash -c 'source PKGBUILD 2>/dev/null; echo "${pkgrel:-}"')
 
-  # Omarchy local rebuilds use dotted pkgrels (AUR pkgrel + .suffix). Plain
+  # Nomarchy local rebuilds use dotted pkgrels (AUR pkgrel + .suffix). Plain
   # integer pkgrels can keep makepkg's normal reset-to-1 behavior on new VCS
   # revisions.
   [[ "$original_pkgrel" == *.* ]] || return 0
@@ -349,7 +349,7 @@ build_package() {
     local consumer dependency
     local -a built_deps=()
     while read -r consumer dependency; do
-      [[ "$consumer" == "$pkg" ]] && built_deps+=("omarchy-build/$dependency")
+      [[ "$consumer" == "$pkg" ]] && built_deps+=("nomarchy-build/$dependency")
     done < "$BUILD_PLAN_DIR/dependencies"
     if (( ${#built_deps[@]} )); then
       echo "    Installing freshly built dependencies for $pkg..."
@@ -458,8 +458,8 @@ build_package() {
 
     # Add every output from this build, including split packages.
     if [[ ${#new_pkgs[@]} -gt 0 ]]; then
-      repo-add omarchy-build.db.tar.zst "${new_pkgs[@]}" >/dev/null 2>&1 || return 1
-      ln -sf omarchy-build.db.tar.zst omarchy-build.db || return 1
+      repo-add nomarchy-build.db.tar.zst "${new_pkgs[@]}" >/dev/null 2>&1 || return 1
+      ln -sf nomarchy-build.db.tar.zst nomarchy-build.db || return 1
     fi
 
     # A release may publish successful builds even when a peer fails. Record

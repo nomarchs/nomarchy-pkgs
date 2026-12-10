@@ -1,6 +1,6 @@
 # Maintainer: David Heinemeier Hansson <david@hey.com>
 
-# Build a prebuilt release; Omarchy seeds it into the user's Hermes checkout
+# Build a prebuilt release; Nomarchy seeds it into the user's Hermes checkout
 # so the upstream updater can rebuild and relaunch it in place.
 
 pkgname=hermes-desktop
@@ -51,7 +51,7 @@ depends=(
   'xdg-utils'
 )
 
-optdepends=('omarchy: sets up the user installation for in-app updates')
+optdepends=('nomarchy: sets up the user installation for in-app updates')
 
 # The build runs the repo's own npm workspace install, which fetches Electron
 # and rebuilds node-pty against it.
@@ -64,7 +64,7 @@ options=('!strip' '!debug')
 # first-launch bootstrap to a Hermes commit, and resolves it from $GITHUB_SHA
 # before falling back to `git rev-parse`. That fallback is wrong here: makepkg
 # builds inside this repository, so git ascends out of srcdir and stamps the
-# app with an omarchy-pkgs commit that means nothing upstream.
+# app with an nomarchy-pkgs commit that means nothing upstream.
 _commit=2237be355906fbe6065ce1815711eee52b2d646e
 
 _srcdir="hermes-agent-${pkgver}"
@@ -119,7 +119,7 @@ package() {
 
   install -Dm644 "${srcdir}/${_srcdir}/scripts/install.sh" \
     "${pkgdir}/usr/share/${pkgname}/install.sh"
-  # Omarchy's installer still requires this patch. The release includes the
+  # Nomarchy's installer still requires this patch. The release includes the
   # fix, so the installer recognizes it through its reverse-apply check.
   install -Dm644 "${srcdir}/runtime.patch" "${pkgdir}/usr/share/${pkgname}/runtime.patch"
 

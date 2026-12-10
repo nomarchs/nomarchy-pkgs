@@ -11,9 +11,9 @@ source "$BUILD_ROOT/helpers/docker-helpers.sh"
 check_engine
 print_header "Cleaning Container Builder Images"
 
-# Remove all omarchy-pkg-builder images
-print_info "Removing omarchy-pkg-builder images..."
-"$CONTAINER_ENGINE" images omarchy-pkg-builder -q | xargs -r "$CONTAINER_ENGINE" rmi -f 2>/dev/null || true
+# Remove all nomarchy-pkg-builder images
+print_info "Removing nomarchy-pkg-builder images..."
+"$CONTAINER_ENGINE" images nomarchy-pkg-builder -q | xargs -r "$CONTAINER_ENGINE" rmi -f 2>/dev/null || true
 
 # Clear this engine's build cache.
 print_info "Clearing build cache..."

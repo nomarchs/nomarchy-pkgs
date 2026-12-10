@@ -3,9 +3,9 @@
 # TMOG publishes no source and no AUR package, so this repackages the vendor's
 # Linux tarball. That tarball is 8 MB against the system Qt, where the AppImage
 # is 55 MB of bundled Qt -- the same binary, minus a second copy of what
-# Omarchy already installs.
+# Nomarchy already installs.
 #
-# .omarchy/upstream.sh rewrites the pkgver and sha256 below when
+# .nomarchy/upstream.sh rewrites the pkgver and sha256 below when
 # the Linux x86_64 release manifest moves, taking the checksum from the .sha256
 # sidecar tmog.org publishes beside each versioned tarball.
 
@@ -24,7 +24,7 @@ depends=(
   'qt6-base'
   'qt6-multimedia'
   'qt6-svg'
-  # Omarchy is a Wayland desktop, so the Wayland platform plugin is what this
+  # Nomarchy is a Wayland desktop, so the Wayland platform plugin is what this
   # actually runs on; without it Qt falls back to xcb under XWayland.
   'qt6-wayland'
   'systemd-libs'

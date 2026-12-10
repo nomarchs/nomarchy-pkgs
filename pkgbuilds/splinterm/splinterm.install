@@ -1,6 +1,6 @@
 post_install() {
   echo 'Add com.oldjobobo.splinterm.desktop to ~/.config/xdg-terminals.list when ready to make it preferred.'
-  echo 'Optional Omarchy screensaver integration: splinterm integration omarchy-screensaver enable'
+  echo 'Optional Nomarchy screensaver integration: splinterm integration omarchy-screensaver enable'
 }
 
 post_upgrade() {

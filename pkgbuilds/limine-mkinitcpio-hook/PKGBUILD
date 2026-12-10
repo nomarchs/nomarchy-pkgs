@@ -87,7 +87,7 @@ package() {
 	fi
 }
 
-# An Apple Silicon Mac boots GRUB until Omarchy activates Limine, and keeps
+# An Apple Silicon Mac boots GRUB until Nomarchy activates Limine, and keeps
 # the kernel and initramfs that mkinitcpio's presets install under /boot
 # after that too (GRUB, the boot check and the snapshot tools read them).
 # The aarch64 hooks and mkinitcpio wrapper run through limine-apple-gate,
@@ -96,7 +96,7 @@ package() {
 # - mkinitcpio's own kernel hook, which Limine's takes over by name, runs from
 #   a copy of mkinitcpio 42's (mkinitcpio-install.hook: keep its triggers in
 #   step with mkinitcpio's), just before Limine's;
-# - Limine's EFI deploy hook stays out: omarchy-mac-boot puts Limine in
+# - Limine's EFI deploy hook stays out: nomarchy-mac-boot puts Limine in
 #   U-Boot's EFI/BOOT/BOOTAA64.EFI slot;
 # - the wrapper is plain mkinitcpio: it would run limine-mkinitcpio after
 #   every preset build, mkinitcpio's kernel hook included.

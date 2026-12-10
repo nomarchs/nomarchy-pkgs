@@ -14,7 +14,7 @@ depends=(dbus gcc-libs glibc hicolor-icon-theme libglvnd libx11 libxcb
          libxcursor libxi libxkbcommon libxkbcommon-x11 libxrandr
          vulkan-icd-loader wayland zlib)
 # A Vulkan ICD is needed to draw, but as a hard dependency makepkg -s would
-# resolve it to nvidia-utils in the build container; Omarchy installs the right
+# resolve it to nvidia-utils in the build container; Nomarchy installs the right
 # driver per machine.
 optdepends=('vulkan-driver: GPU rendering'
             'xdg-desktop-portal: native file dialogs')

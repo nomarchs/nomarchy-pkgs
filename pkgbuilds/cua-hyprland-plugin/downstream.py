@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the Omarchy patch separately from the unchanged upstream source kit."""
+"""Verify the Nomarchy patch separately from the unchanged upstream source kit."""
 
 import argparse
 import hashlib

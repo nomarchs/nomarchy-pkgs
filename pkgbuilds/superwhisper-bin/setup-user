@@ -31,7 +31,7 @@ if [[ -f $unit ]] && grep -Fq 'ExecStart=%h/.local/bin/superwhisper daemon' "$un
 fi
 systemctl --user disable --now superwhisper-update.timer 2>/dev/null || true
 # Seed a fresh profile before the daemon starts. Its upstream Right Alt hold
-# conflicts with Omarchy's own bindings and prevents sequential CLI changes.
+# conflicts with Nomarchy's own bindings and prevents sequential CLI changes.
 preferences="$config_home/superwhisper/preferences.json"
 if [[ ! -e $preferences ]]; then
   mkdir -p "${preferences%/*}"
@@ -62,8 +62,8 @@ xdg-mime default superwhisper-url.desktop x-scheme-handler/superwhisper
 
 # Link the vendor's panel and agent guide to the packaged payload. They update
 # with pacman; no copy of the application or private updater is installed.
-plugins="$config_home/omarchy/plugins"
-panel_pending="$config_home/superwhisper/omarchy-panel.pending"
+plugins="$config_home/nomarchy/plugins"
+panel_pending="$config_home/superwhisper/nomarchy-panel.pending"
 if [[ ! -e $plugins/superwhisper-panel && ! -L $plugins/superwhisper-panel ]]; then
   touch "$panel_pending"
 fi
@@ -76,10 +76,10 @@ for agent in .claude .codex .pi/agent; do
     ln -sfn /opt/superwhisper/assets/agent-skill/superwhisper "$HOME/$agent/skills/superwhisper"
   fi
 done
-omarchy-shell -q shell rescanPlugins
+nomarchy-shell -q shell rescanPlugins
 if [[ -f $panel_pending ]]; then
   for (( attempt = 0; attempt < 50; attempt++ )); do
-    placement=$(omarchy-shell shell putBarWidget superwhisper.panel '{"section":"tray"}' 2>/dev/null) || placement=""
+    placement=$(nomarchy-shell shell putBarWidget superwhisper.panel '{"section":"tray"}' 2>/dev/null) || placement=""
     if [[ $placement == "ok" ]]; then
       rm "$panel_pending"
       break
@@ -94,6 +94,6 @@ if [[ -f $panel_pending ]]; then
 fi
 
 # A running input method discovers the packaged text-commit addon on restart.
-if systemctl --user -q is-active omarchy-fcitx5.service; then
-  systemctl --user restart omarchy-fcitx5.service
+if systemctl --user -q is-active nomarchy-fcitx5.service; then
+  systemctl --user restart nomarchy-fcitx5.service
 fi

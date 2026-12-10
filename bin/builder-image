@@ -46,10 +46,10 @@ source "$BUILD_ROOT/helpers/message-helpers.sh"
 source "$BUILD_ROOT/helpers/docker-helpers.sh"
 check_engine
 platform=$(get_platform_arg "$ARCH")
-tag=${tag:-omarchy-pkg-builder:latest-$ARCH-$MIRROR}
+tag=${tag:-nomarchy-pkg-builder:latest-$ARCH-$MIRROR}
 revision=$(git -C "$BUILD_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)
 args=("$platform" --build-arg "MIRROR=$MIRROR"
-  --label "org.omarchy.builder.key=$key"
+  --label "org.nomarchy.builder.key=$key"
   --label "org.opencontainers.image.source=https://github.com/nomarchs/nomarchy-pkgs"
   --label "org.opencontainers.image.revision=$revision"
   --label "org.opencontainers.image.created=$(date -u +%Y-%m-%dT%H:%M:%SZ)"

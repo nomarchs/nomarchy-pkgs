@@ -5,11 +5,11 @@ each (`package_runner` in `helpers/package-metadata.sh`).
 
 ## How it works
 
-- **Jobs ask for a runner labelled `omarchy-builder`.** `build-pr.yml` builds
+- **Jobs ask for a runner labelled `nomarchy-builder`.** `build-pr.yml` builds
   x86_64 packages there, and so does the `rebuild` job in `publish.yml`.
 - **A controller creates one droplet per queued job.** `controller.sh` runs
   from a systemd timer every minute on a small always-on droplet (tag
-  `omarchy-controller`). It polls GitHub for queued jobs with the label and
+  `nomarchy-controller`). It polls GitHub for queued jobs with the label and
   creates droplets up to `MAX_DROPLETS`. It has no inbound endpoint.
 - **A droplet runs one job and powers off.** `runner-cloud-init.yaml` installs
   Docker and the GitHub runner, registers it `--ephemeral` with a
@@ -29,13 +29,13 @@ a GitHub-hosted runner.
 ## Operate it
 
 SSH to the controller droplet as root. It is the droplet tagged
-`omarchy-controller` in the DigitalOcean account that pays for the builders;
+`nomarchy-controller` in the DigitalOcean account that pays for the builders;
 the operators' keys were installed when it was created.
 
 ```bash
-journalctl -u omarchy-controller -n 50 --no-pager   # What it is doing
-journalctl -u omarchy-controller -f                 # Follow it
-systemctl list-timers omarchy-controller.timer      # Is it ticking
+journalctl -u nomarchy-controller -n 50 --no-pager   # What it is doing
+journalctl -u nomarchy-controller -f                 # Follow it
+systemctl list-timers nomarchy-controller.timer      # Is it ticking
 ```
 
 | Log line | Meaning |
@@ -62,7 +62,7 @@ gh run list -R omacom/omarchy-pkgs --workflow build-pr.yml --status queued
 
 ### Change settings
 
-Edit `/etc/omarchy-controller.env` on the box. The next tick reads it.
+Edit `/etc/nomarchy-controller.env` on the box. The next tick reads it.
 
 | Setting | Default in `controller-box/controller.env.example` | |
 |---|---|---|
@@ -75,14 +75,14 @@ Edit `/etc/omarchy-controller.env` on the box. The next tick reads it.
 
 ### Change the controller
 
-Merge the change to `master`. The unit pulls `/opt/omarchy-pkgs` before every
+Merge the change to `master`. The unit pulls `/opt/nomarchy-pkgs` before every
 tick, so it is live within a minute. The unit and timer files are copies made
 when the box was created; after changing them, on the box:
 
 ```bash
-cp /opt/omarchy-pkgs/ci/controller-box/omarchy-{controller.service,controller.timer,dispatch@.service,dispatch-*.timer} /etc/systemd/system/
+cp /opt/nomarchy-pkgs/ci/controller-box/nomarchy-{controller.service,controller.timer,dispatch@.service,dispatch-*.timer} /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now omarchy-dispatch-{sync-hourly,sync-six-hourly,sync-rebuilds,builder-images}.timer
+systemctl enable --now nomarchy-dispatch-{sync-hourly,sync-six-hourly,sync-rebuilds,builder-images}.timer
 ```
 
 `tests/controller.sh` exercises every controller decision against canned API
@@ -98,15 +98,15 @@ on `master`.
 
 | Timer | UTC | Starts |
 |---|---|---|
-| `omarchy-dispatch-sync-hourly` | every hour at :35 | `sync-upstream.yml`, `cadence=hourly` |
-| `omarchy-dispatch-sync-six-hourly` | 00:20, 06:20, 12:20, 18:20 | `sync-upstream.yml`, `cadence=six-hourly` |
-| `omarchy-dispatch-sync-rebuilds` | 00:40, 06:40, 12:40, 18:40 | `sync-rebuilds.yml` |
-| `omarchy-dispatch-builder-images` | 04:23 | `builder-images.yml` |
+| `nomarchy-dispatch-sync-hourly` | every hour at :35 | `sync-upstream.yml`, `cadence=hourly` |
+| `nomarchy-dispatch-sync-six-hourly` | 00:20, 06:20, 12:20, 18:20 | `sync-upstream.yml`, `cadence=six-hourly` |
+| `nomarchy-dispatch-sync-rebuilds` | 00:40, 06:40, 12:40, 18:40 | `sync-rebuilds.yml` |
+| `nomarchy-dispatch-builder-images` | 04:23 | `builder-images.yml` |
 
 ```bash
-systemctl list-timers 'omarchy-dispatch-*'                  # Next and last run
-journalctl -u 'omarchy-dispatch@*' -n 20 --no-pager         # Recent dispatches
-systemctl start omarchy-dispatch@sync-hourly                # Dispatch one now
+systemctl list-timers 'nomarchy-dispatch-*'                  # Next and last run
+journalctl -u 'nomarchy-dispatch@*' -n 20 --no-pager         # Recent dispatches
+systemctl start nomarchy-dispatch@sync-hourly                # Dispatch one now
 ```
 
 A failed dispatch leaves the unit failed (`systemctl --failed`) with
@@ -124,7 +124,7 @@ one job.
 ### Clean up by hand
 
 The controller reaps on its own. To do it manually, delete droplets tagged
-`omarchy-builder` in the DigitalOcean account.
+`nomarchy-builder` in the DigitalOcean account.
 
 ## Stand up a controller
 

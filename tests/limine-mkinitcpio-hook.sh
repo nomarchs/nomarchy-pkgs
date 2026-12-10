@@ -2,7 +2,7 @@
 # limine-mkinitcpio-hook: the x86_64 package is upstream's as before. On
 # aarch64, limine-apple-gate leaves every machine but an Apple Silicon Mac as
 # the x86_64 package behaves; a Mac keeps /boot current through mkinitcpio's
-# own kernel hook, and Limine waits until Omarchy activates it.
+# own kernel hook, and Limine waits until Nomarchy activates it.
 #
 # The package() of the PKGBUILD runs over an upstream-shaped source tree
 # (LIMINE_ENTRY_TOOL_SRC may name a real limine-entry-tool checkout instead),
@@ -57,7 +57,7 @@ if ((EUID == 0)); then
   if ! live_is_mac; then
     mkdir -p "$TEST_ROOT/root-proc/device-tree"
     apple_tree >"$TEST_ROOT/root-proc/device-tree/compatible"
-    out=$(OMARCHY_PROC_ROOT=$TEST_ROOT/root-proc bash "$GATE" echo ran </dev/null)
+    out=$(NOMARCHY_PROC_ROOT=$TEST_ROOT/root-proc bash "$GATE" echo ran </dev/null)
     [[ $out == ran ]] || fail "as root the gate ignores a fixture device tree" "$out"
     pass "as root the gate reads the live machine, not fixtures"
   fi
@@ -288,8 +288,8 @@ diff <(grep -v '^Exec = \|^Description = ' "$RECIPE/mkinitcpio-install.hook") \
 pass "aarch64 routes Limine's hooks and the wrapper through the gate and adds the Mac's kernel hook"
 
 # ---------------------------------------------------------------------------
-# Fixture machines, read through OMARCHY_PROC_ROOT, OMARCHY_LIMINE_GATE and
-# OMARCHY_LIMINE_DEFAULT.
+# Fixture machines, read through NOMARCHY_PROC_ROOT, NOMARCHY_LIMINE_GATE and
+# NOMARCHY_LIMINE_DEFAULT.
 machine() {
   local name=$1 compatible=$2 dir=$TEST_ROOT/machines/$1
   mkdir -p "$dir/proc" "$dir/state"
@@ -312,7 +312,7 @@ on() {
   local dir=$TEST_ROOT/machines/$1
   shift
   (
-    export OMARCHY_PROC_ROOT=$dir/proc OMARCHY_LIMINE_GATE=$dir/state/limine.enabled OMARCHY_LIMINE_DEFAULT=$dir/state/limine
+    export NOMARCHY_PROC_ROOT=$dir/proc NOMARCHY_LIMINE_GATE=$dir/state/limine.enabled NOMARCHY_LIMINE_DEFAULT=$dir/state/limine
     "$@"
   )
 }
@@ -332,7 +332,7 @@ done
 for m in mac-dormant mac-marker-only mac-active; do
   [[ $(on "$m" status bash "$GATE" --mac) == 0 ]] || fail "$m is a Mac"
   [[ $(printf 'a\n' | on "$m" bash "$GATE" --mac cat) == a ]] || fail "$m runs the Mac's hooks with their targets"
-  [[ -z $(printf 'a\n' | on "$m" bash "$GATE" --not-mac cat 2>&1) ]] || fail "$m leaves Limine's EFI binary to omarchy-mac-boot"
+  [[ -z $(printf 'a\n' | on "$m" bash "$GATE" --not-mac cat 2>&1) ]] || fail "$m leaves Limine's EFI binary to nomarchy-mac-boot"
 done
 for m in mac-dormant mac-marker-only; do
   out=$(printf 'usr/lib/modules/7.1.0/modules.builtin\n' | on "$m" bash "$GATE" bash -c 'echo ran; exit 100' 2>&1) ||
@@ -456,7 +456,7 @@ transaction kernel \
   'Remove Path usr/lib/modules/7.0.0-asahi/pkgbase' \
   'Upgrade Package linux-asahi'
 transaction firmware 'Upgrade Path usr/lib/firmware/brcm/fixture.bin' 'Upgrade Package linux-firmware'
-transaction modprobe 'Upgrade Path usr/lib/modprobe.d/' 'Install Path usr/lib/modprobe.d/omarchy-mac.conf' 'Upgrade Package omarchy-mac'
+transaction modprobe 'Upgrade Path usr/lib/modprobe.d/' 'Install Path usr/lib/modprobe.d/nomarchy-mac.conf' 'Upgrade Package nomarchy-mac'
 transaction limine 'Upgrade Path usr/share/limine/BOOTAA64.EFI' 'Upgrade Package limine'
 
 replay() {

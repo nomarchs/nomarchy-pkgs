@@ -1,6 +1,6 @@
 # Maintainer: Ryan Hughes <ryan@omarchy.org>
 # The main-branch build of omasnap. Pinned by the upstream watch in
-# .omarchy/package.json (bin/sync-upstream): every main tip becomes a commit
+# .nomarchy/package.json (bin/sync-upstream): every main tip becomes a commit
 # pin here, versioned <last tag>.r<commits since>.g<sha> so it sorts above the
 # tagged release it follows and below the next one.
 

@@ -3,7 +3,7 @@
 pkgname=rumb
 pkgver=0.1.10
 pkgrel=1
-pkgdesc='Read-only dashboard of pending updates and current problems on Arch and Omarchy'
+pkgdesc='Read-only dashboard of pending updates and current problems on Arch and Nomarchy'
 arch=('x86_64' 'aarch64')
 url='https://github.com/HANCORE-linux/rumb'
 license=('MIT')

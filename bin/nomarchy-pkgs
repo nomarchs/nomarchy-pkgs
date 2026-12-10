@@ -1,0 +1,418 @@
+#!/bin/bash
+# Pin the nomarchy + nomarchy-settings package pair to a commit of Nomarchy.
+#
+# Both PKGBUILDs build the same commit of nomarchs/nomarchy and always carry
+# identical _tag/_commit/pkgver/pkgrel/sha256sums. `pin` rewrites both in
+# lockstep and fills the checksum with makepkg -g.
+#
+# Versioning (see the PKGBUILD header comments):
+#   pkgver  <base>.r<N>.g<short>  N = git rev-list --count --first-parent <commit>,
+#                                 short = the first 7 characters of the commit
+#   base    the X.Y.Z of the current pkgver (no release tags exist yet); --base
+#           overrides it
+#   _tag    empty: pins are cut from commits
+#   pkgrel  1 on every pkgver change; +1 only for --rebuild of the same commit.
+#           epoch is never set by tooling.
+
+set -e
+
+BUILD_ROOT=$(realpath "${BASH_SOURCE[0]%/*}/..")
+source "$BUILD_ROOT/helpers/message-helpers.sh"
+source "$BUILD_ROOT/helpers/paths.sh"
+source "$BUILD_ROOT/helpers/package-metadata.sh"
+
+# Must be the URL the PKGBUILDs' git source names: makepkg reuses the cached
+# clone below only when its remote matches.
+UPSTREAM_URL="${NOMARCHY_UPSTREAM_URL:-https://github.com/nomarchs/nomarchy.git}"
+DEFAULT_REF="main"
+BASE_BRANCH="main"
+RELEASE_PACKAGES=(nomarchy nomarchy-settings)
+SRCDEST_DIR="$BUILD_ROOT/.srcdest"
+CLONE_DIR="$SRCDEST_DIR/nomarchy"
+
+show_usage() {
+  cat <<EOF
+Usage: $0 <command> [options]
+
+Commands:
+  pin [<commit-or-ref>]  Pin ${RELEASE_PACKAGES[*]} to a commit, branch or tag
+                         of $UPSTREAM_URL (default: $DEFAULT_REF, or the
+                         pinned commit with --rebuild)
+  self-test              Run the version and rewrite tests
+
+Options for pin:
+  --dry-run       Rewrite scratch copies, show the diff against the checked-in
+                  PKGBUILDs, and write nothing
+  --base <X.Y.Z>  Base version (default: the base of the current pkgver)
+  --rebuild       Same commit: bump pkgrel to repackage it
+  --commit        Commit both PKGBUILDs on the current branch
+  --pr            Commit, push and open a pull request against $BASE_BRANCH
+                  with gh; on $BASE_BRANCH, branch to runtime-<short> first
+  -h, --help      Show this help message
+
+Without --commit or --pr the PKGBUILDs are rewritten in the working tree only.
+Nothing is pushed unless --pr is given.
+EOF
+}
+
+# --- version helpers ---------------------------------------------------------
+
+# pin_pkgver <base> <count> <commit>
+pin_pkgver() {
+  echo "$1.r$2.g${3:0:7}"
+}
+
+# The X.Y.Z a pkgver starts with: 4.5.0.r11.gebe09dc -> 4.5.0, 4.5.0 -> 4.5.0.
+version_base() {
+  [[ "$1" =~ ^([0-9]+\.[0-9]+\.[0-9]+)(\.r[0-9]+\.g[0-9a-f]+)?$ ]] || return 1
+  echo "${BASH_REMATCH[1]}"
+}
+
+pkgbuild_var() {
+  package_pkgbuild_var "$1" "$2"
+}
+
+# --- upstream ----------------------------------------------------------------
+
+ensure_clone() {
+  if [[ -d "$CLONE_DIR" ]]; then
+    # A clone from before the repository moved still names its old URL, and
+    # makepkg refuses a source whose cached clone points elsewhere.
+    git -C "$CLONE_DIR" remote set-url origin "$UPSTREAM_URL"
+    print_info "Fetching $UPSTREAM_URL..."
+    git -C "$CLONE_DIR" fetch --quiet --prune origin
+  else
+    mkdir -p "$SRCDEST_DIR"
+    print_info "Cloning $UPSTREAM_URL (cached in $SRCDEST_DIR)..."
+    git clone --mirror --quiet "$UPSTREAM_URL" "$CLONE_DIR"
+  fi
+}
+
+resolve_commit() {
+  git -C "$CLONE_DIR" rev-parse --verify --quiet "$1^{commit}"
+}
+
+# --- guards ------------------------------------------------------------------
+
+guard_source_url() {
+  local pkg
+  for pkg in "${RELEASE_PACKAGES[@]}"; do
+    if ! grep -qF "git+$UPSTREAM_URL#commit=\${_commit}" "$BUILD_ROOT/pkgbuilds/$pkg/PKGBUILD"; then
+      print_error "pkgbuilds/$pkg/PKGBUILD does not build git+$UPSTREAM_URL#commit=\${_commit}"
+      exit 1
+    fi
+  done
+}
+
+# Only the two files the pin rewrites must be clean: a commit stages exactly
+# those paths, so changes elsewhere cannot enter it.
+guard_clean_pkgbuilds() {
+  local dirty
+  dirty=$(cd "$BUILD_ROOT" && git status --porcelain -- \
+    pkgbuilds/nomarchy/PKGBUILD pkgbuilds/nomarchy-settings/PKGBUILD)
+  if [[ -n "$dirty" ]]; then
+    print_error "Uncommitted changes on the runtime PKGBUILDs; commit or stash them first:"
+    echo "$dirty"
+    exit 1
+  fi
+}
+
+# guard_lockstep <dir-of-nomarchy> <dir-of-nomarchy-settings>
+guard_lockstep() {
+  local a b var
+  for var in _tag _commit pkgver pkgrel sha256sums; do
+    a=$(pkgbuild_var "$1" "$var")
+    b=$(pkgbuild_var "$2" "$var")
+    if [[ "$a" != "$b" ]]; then
+      print_error "Lockstep violation: $var differs between ${RELEASE_PACKAGES[*]} ('$a' vs '$b')"
+      return 1
+    fi
+  done
+}
+
+# --- PKGBUILD rewriting ------------------------------------------------------
+
+# rewrite_pkgbuild <PKGBUILD> <commit> <pkgver> <pkgrel>
+rewrite_pkgbuild() {
+  sed -i \
+    -e "s|^_tag=.*|_tag=''|" \
+    -e "s|^_commit=.*|_commit='$2'|" \
+    -e "s|^pkgver=.*|pkgver=$3|" \
+    -e "s|^pkgrel=.*|pkgrel=$4|" \
+    "$1"
+}
+
+# write_checksum <PKGBUILD> <sha256>
+write_checksum() {
+  sed -i -E "s|^(\s*)sha256sums=\('[^']+'\)|\1sha256sums=('$2')|" "$1"
+}
+
+# The checksum of the pinned git source, as makepkg -g computes it, from the
+# recipe directory given (a scratch copy or the real one).
+generate_checksum() {
+  local dir="$1" sum
+  sum=$(cd "$dir" && env -u NOMARCHY_SRC SRCDEST="$SRCDEST_DIR" makepkg -g 2>/dev/null | grep -oE '[a-f0-9]{64}') || true
+  if [[ $(wc -w <<<"$sum") != 1 ]]; then
+    print_error "makepkg -g produced no single checksum; is the pinned commit reachable at $UPSTREAM_URL?" >&2
+    return 1
+  fi
+  echo "$sum"
+}
+
+# pin_into <root> <commit> <pkgver> <pkgrel>: rewrite <root>/<pkg>/PKGBUILD
+# for both packages, checksum included, and check the pair is in lockstep.
+pin_into() {
+  local root="$1" commit="$2" pkgver="$3" pkgrel="$4" pkg sum
+  for pkg in "${RELEASE_PACKAGES[@]}"; do
+    rewrite_pkgbuild "$root/$pkg/PKGBUILD" "$commit" "$pkgver" "$pkgrel"
+  done
+  print_info "Generating sha256sums (makepkg -g)..."
+  sum=$(generate_checksum "$root/${RELEASE_PACKAGES[0]}") || return 1
+  for pkg in "${RELEASE_PACKAGES[@]}"; do
+    write_checksum "$root/$pkg/PKGBUILD" "$sum"
+  done
+  for pkg in "${RELEASE_PACKAGES[@]}"; do
+    print_info "Verifying source integrity for $pkg..."
+    (cd "$root/$pkg" && env -u NOMARCHY_SRC SRCDEST="$SRCDEST_DIR" makepkg --verifysource --skippgpcheck >/dev/null 2>&1) || {
+      print_error "makepkg --verifysource failed for $pkg"
+      return 1
+    }
+  done
+  guard_lockstep "$root/${RELEASE_PACKAGES[0]}" "$root/${RELEASE_PACKAGES[1]}" || return 1
+  print_success "sha256sums: $sum"
+}
+
+# --- pin command -------------------------------------------------------------
+
+cmd_pin() {
+  local ref="" base="" dry_run=false rebuild=false do_commit=false open_pr=false
+  while [[ $# -gt 0 ]]; do
+    case $1 in
+    --base) base="${2:?--base needs X.Y.Z}"; shift 2 ;;
+    --rebuild) rebuild=true; shift ;;
+    --commit) do_commit=true; shift ;;
+    --pr) do_commit=true; open_pr=true; shift ;;
+    --dry-run) dry_run=true; shift ;;
+    -h | --help) show_usage; exit 0 ;;
+    -*) print_error "Unknown option: $1"; exit 1 ;;
+    *)
+      [[ -z "$ref" ]] || { print_error "Unexpected argument: $1"; exit 1; }
+      ref="$1"; shift ;;
+    esac
+  done
+  if [[ "$dry_run" == true && "$do_commit" == true ]]; then
+    print_error "--dry-run cannot be combined with --commit or --pr"
+    exit 1
+  fi
+
+  print_header "Pin nomarchy"
+
+  local nomarchy_dir="$BUILD_ROOT/pkgbuilds/${RELEASE_PACKAGES[0]}"
+  local settings_dir="$BUILD_ROOT/pkgbuilds/${RELEASE_PACKAGES[1]}"
+  guard_source_url
+  if ! guard_lockstep "$nomarchy_dir" "$settings_dir"; then
+    print_error "Fix the checked-in PKGBUILDs first"
+    exit 1
+  fi
+  [[ "$dry_run" == true ]] || guard_clean_pkgbuilds
+
+  local current_pkgver current_pkgrel current_commit
+  current_pkgver=$(pkgbuild_var "$nomarchy_dir" pkgver)
+  current_pkgrel=$(pkgbuild_var "$nomarchy_dir" pkgrel)
+  current_commit=$(pkgbuild_var "$nomarchy_dir" _commit)
+  # A rebuild repackages what is pinned; anything else defaults to the branch tip.
+  if [[ -z "$ref" ]]; then
+    if [[ "$rebuild" == true ]]; then ref="$current_commit"; else ref="$DEFAULT_REF"; fi
+  fi
+
+  if [[ -z "$base" ]]; then
+    base=$(version_base "$current_pkgver") || {
+      print_error "Cannot read X.Y.Z from the current pkgver '$current_pkgver'; pass --base"
+      exit 1
+    }
+  elif [[ ! "$base" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    print_error "Invalid --base '$base' (expected X.Y.Z)"
+    exit 1
+  fi
+
+  ensure_clone
+  local commit count pkgver pkgrel=1
+  commit=$(resolve_commit "$ref") || {
+    print_error "'$ref' is no commit, branch or tag of $UPSTREAM_URL"
+    exit 1
+  }
+  if ! git -C "$CLONE_DIR" merge-base --is-ancestor "$commit" "refs/heads/$DEFAULT_REF" 2>/dev/null; then
+    print_warning "${commit:0:12} is not on $DEFAULT_REF; its count follows its own first-parent history"
+  fi
+  count=$(git -C "$CLONE_DIR" rev-list --count --first-parent "$commit")
+  pkgver=$(pin_pkgver "$base" "$count" "$commit")
+
+  if [[ "$commit" == "$current_commit" && "$pkgver" == "$current_pkgver" ]]; then
+    if [[ "$rebuild" == true ]]; then
+      pkgrel=$((current_pkgrel + 1))
+      print_warning "Rebuild: same commit, pkgrel $current_pkgrel -> $pkgrel"
+    else
+      pkgrel="$current_pkgrel"
+    fi
+  elif [[ "$rebuild" == true ]]; then
+    print_error "--rebuild repackages the pinned commit, but ${commit:0:12} is not ${current_commit:0:12}"
+    exit 1
+  elif [[ $(vercmp "$pkgver" "$current_pkgver") -le 0 ]]; then
+    print_error "Refusing: $pkgver does not sort after the current $current_pkgver"
+    exit 1
+  fi
+
+  echo ""
+  print_info "Packages: ${RELEASE_PACKAGES[*]}"
+  print_info "Ref:      $ref"
+  print_info "Commit:   $commit"
+  print_info "Version:  $current_pkgver-$current_pkgrel -> $pkgver-$pkgrel"
+  echo ""
+
+  if [[ "$dry_run" == true ]]; then
+    local scratch pkg status=0
+    scratch=$(mktemp -d)
+    trap "rm -rf '$scratch'" EXIT
+    for pkg in "${RELEASE_PACKAGES[@]}"; do
+      cp -r "$BUILD_ROOT/pkgbuilds/$pkg" "$scratch/$pkg"
+    done
+    pin_into "$scratch" "$commit" "$pkgver" "$pkgrel" || exit 1
+    for pkg in "${RELEASE_PACKAGES[@]}"; do
+      diff -u --label "pkgbuilds/$pkg/PKGBUILD" --label "pkgbuilds/$pkg/PKGBUILD (pinned)" \
+        "$BUILD_ROOT/pkgbuilds/$pkg/PKGBUILD" "$scratch/$pkg/PKGBUILD" || status=1
+    done
+    if [[ $status == 0 ]]; then
+      print_success "Dry run: the PKGBUILDs already match this pin byte for byte"
+    else
+      print_success "Dry run: the diff above is what pin would write; nothing written"
+    fi
+    exit 0
+  fi
+
+  local branch
+  branch=$(cd "$BUILD_ROOT" && git rev-parse --abbrev-ref HEAD)
+  if [[ "$open_pr" == true && "$branch" == "$BASE_BRANCH" ]]; then
+    branch="runtime-${commit:0:7}"
+    print_info "Branching to $branch..."
+    (cd "$BUILD_ROOT" && git switch --quiet -c "$branch")
+  fi
+
+  pin_into "$BUILD_ROOT/pkgbuilds" "$commit" "$pkgver" "$pkgrel" || exit 1
+
+  if (cd "$BUILD_ROOT" && git diff --quiet -- pkgbuilds/nomarchy/PKGBUILD pkgbuilds/nomarchy-settings/PKGBUILD); then
+    print_success "Already pinned to $pkgver-$pkgrel from ${commit:0:12}; nothing changed (--rebuild repackages it)"
+    exit 0
+  fi
+  print_success "Pinned ${RELEASE_PACKAGES[*]} to $pkgver-$pkgrel"
+
+  [[ "$do_commit" == true ]] || {
+    print_info "Review with git diff, then build with: bin/build --package ${RELEASE_PACKAGES[*]}"
+    exit 0
+  }
+
+  local message="Build nomarchy $pkgver"
+  [[ "$pkgrel" == 1 ]] || message="Build nomarchy $pkgver-$pkgrel"
+  (cd "$BUILD_ROOT" && git commit --quiet -m "$message" -- pkgbuilds/nomarchy/PKGBUILD pkgbuilds/nomarchy-settings/PKGBUILD)
+  print_success "Committed on $branch: $message"
+
+  [[ "$open_pr" == true ]] || exit 0
+  if [[ "$branch" == "$BASE_BRANCH" ]]; then
+    print_error "Refusing to push $BASE_BRANCH; open a pull request from a branch"
+    exit 1
+  fi
+  command -v gh >/dev/null || { print_error "--pr needs gh"; exit 1; }
+  (cd "$BUILD_ROOT" && git push --quiet -u origin "$branch")
+  (cd "$BUILD_ROOT" && gh pr create --base "$BASE_BRANCH" --head "$branch" --title "$message" \
+    --body "$(printf 'Pins nomarchy and nomarchy-settings to nomarchs/nomarchy@%s as %s-%s.' "$commit" "$pkgver" "$pkgrel")")
+}
+
+# --- self-test ---------------------------------------------------------------
+
+cmd_self_test() {
+  local failures=0 scratch
+  scratch=$(mktemp -d)
+  trap "rm -rf '$scratch'" EXIT
+
+  check() {
+    local label="$1" expected="$2" got="$3"
+    if [[ "$got" == "$expected" ]]; then
+      echo "  ok: $label"
+    else
+      echo "  FAIL: $label -> '$got' (expected '$expected')"
+      failures=$((failures + 1))
+    fi
+  }
+
+  print_header "nomarchy-pkgs self-test"
+
+  echo "Version format:"
+  check "pkgver from base, count and commit" 4.5.0.r11.gebe09dc \
+    "$(pin_pkgver 4.5.0 11 ebe09dc8815c11a9c687bfd6f6cd8276d2d2bb1a)"
+  check "base of a pinned pkgver" 4.5.0 "$(version_base 4.5.0.r11.gebe09dc)"
+  check "base of a plain release" 4.5.0 "$(version_base 4.5.0)"
+  check "an unparseable pkgver has no base" fail "$(version_base 4.5.0rc1 || echo fail)"
+
+  echo "Pacman ordering:"
+  check "a higher count sorts after a lower one" 1 "$(vercmp 4.5.0.r11.gebe09dc 4.5.0.r9.gc5f5cfb)"
+  check "a new base sorts after any count of the old one" 1 "$(vercmp 4.6.0.r12.g0000000 4.5.0.r999.gfffffff)"
+  check "a pin sorts after the plain base" 1 "$(vercmp 4.5.0.r1.gabcdef0 4.5.0)"
+
+  echo "Rewriting:"
+  local pkg
+  for pkg in "${RELEASE_PACKAGES[@]}"; do
+    mkdir -p "$scratch/$pkg"
+    cat > "$scratch/$pkg/PKGBUILD" <<'PKG'
+pkgname=fixture
+_tag='v4.4.0'
+_commit='0000000000000000000000000000000000000000'
+pkgver=4.4.0
+pkgrel=3
+if [[ -n "${NOMARCHY_SRC:-}" ]]; then
+  sha256sums=()
+else
+  source=("nomarchy::git+https://example.invalid/x.git#commit=${_commit}")
+  sha256sums=('1111111111111111111111111111111111111111111111111111111111111111')
+fi
+PKG
+    rewrite_pkgbuild "$scratch/$pkg/PKGBUILD" ebe09dc8815c11a9c687bfd6f6cd8276d2d2bb1a 4.5.0.r11.gebe09dc 1
+    write_checksum "$scratch/$pkg/PKGBUILD" e35b807917cc24b16bb3d0ffb9a6b85ae69475a8fe8d0024d051587a1e3e2940
+  done
+  local dir="$scratch/${RELEASE_PACKAGES[0]}"
+  check "_tag emptied" "" "$(pkgbuild_var "$dir" _tag)"
+  check "_commit set" ebe09dc8815c11a9c687bfd6f6cd8276d2d2bb1a "$(pkgbuild_var "$dir" _commit)"
+  check "pkgver set" 4.5.0.r11.gebe09dc "$(pkgbuild_var "$dir" pkgver)"
+  check "pkgrel reset" 1 "$(pkgbuild_var "$dir" pkgrel)"
+  check "checksum set" e35b807917cc24b16bb3d0ffb9a6b85ae69475a8fe8d0024d051587a1e3e2940 "$(pkgbuild_var "$dir" sha256sums)"
+  check "the local-source branch keeps its empty checksums" 1 "$(grep -c '^  sha256sums=()$' "$dir/PKGBUILD")"
+  check "the pair is in lockstep" 0 "$(guard_lockstep "$scratch/${RELEASE_PACKAGES[0]}" "$scratch/${RELEASE_PACKAGES[1]}" >/dev/null; echo $?)"
+  sed -i 's/^pkgrel=.*/pkgrel=2/' "$scratch/${RELEASE_PACKAGES[1]}/PKGBUILD"
+  check "a pkgrel mismatch breaks lockstep" 1 "$(guard_lockstep "$scratch/${RELEASE_PACKAGES[0]}" "$scratch/${RELEASE_PACKAGES[1]}" >/dev/null; echo $?)"
+
+  echo ""
+  if [[ "$failures" -eq 0 ]]; then
+    print_success "Self-test passed"
+  else
+    print_error "$failures self-test failure(s)"
+    exit 1
+  fi
+}
+
+# --- dispatch ----------------------------------------------------------------
+
+case "${1:-}" in
+pin)
+  shift
+  cmd_pin "$@"
+  ;;
+self-test)
+  cmd_self_test
+  ;;
+-h | --help | "")
+  show_usage
+  ;;
+*)
+  print_error "Unknown command: $1"
+  show_usage
+  exit 1
+  ;;
+esac

@@ -5,9 +5,9 @@
 # compiler, and the SDK artifacts together in one directory and exposes the
 # CLI through a symlink -- the binary resolves its helpers as siblings of
 # /proc/self/exe -- so the whole tree lands under /usr/lib/cua-driver with a
-# /usr/bin symlink. Upstream updates are held ("sync": false): Omarchy bumps
+# /usr/bin symlink. Upstream updates are held ("sync": false): Nomarchy bumps
 # the version and checksums below by hand, from the release's checksums.txt.
-# .omarchy/upstream.sh still selects releases for when the hold lifts.
+# .nomarchy/upstream.sh still selects releases for when the hold lifts.
 #
 # The binary carries its own updater: `cua-driver update --apply` pipes the
 # vendor installer into bash, which would install a second copy under

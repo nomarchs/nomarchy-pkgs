@@ -74,7 +74,7 @@ package_splinterm() {
     "$pkgdir/usr/share/icons/hicolor/scalable/apps/com.oldjobobo.splinterm.svg"
   install -Dm644 dist/systemd/user/splinterd.service "$pkgdir/usr/lib/systemd/user/splinterd.service"
   install -Dm644 dist/systemd/user/app-splinterm.slice "$pkgdir/usr/lib/systemd/user/app-splinterm.slice"
-  install -Dm755 dist/omarchy/omarchy-launch-screensaver \
+  install -Dm755 dist/omarchy/nomarchy-launch-screensaver \
     "$pkgdir/usr/lib/splinterm/integrations/omarchy-launch-screensaver"
   install -Dm644 dist/omarchy/screensaver.ini "$pkgdir/usr/share/splinterm/omarchy/screensaver.ini"
 

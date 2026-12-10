@@ -8,7 +8,7 @@ source "$BUILD_ROOT/helpers/message-helpers.sh"
 source "$BUILD_ROOT/helpers/docker-helpers.sh"
 check_engine
 TEST_ARCH=x86_64
-TEST_BUILDER_IMAGE=${TEST_BUILDER_IMAGE:-omarchy-pkg-builder:latest-$TEST_ARCH-edge}
+TEST_BUILDER_IMAGE=${TEST_BUILDER_IMAGE:-nomarchy-pkg-builder:latest-$TEST_ARCH-edge}
 TEST_ROOT=$(mktemp -d)
 trap 'rm -rf "$TEST_ROOT"' EXIT
 mkdir -p "$TEST_ROOT/bin" "$TEST_ROOT/pkgbuilds" "$TEST_ROOT/build-output/edge/$TEST_ARCH"
@@ -25,7 +25,7 @@ cat > "$TEST_ROOT/engine/$CONTAINER_ENGINE" <<'ENGINE'
 #!/bin/bash
 args=("$@")
 for index in "${!args[@]}"; do
-  if [[ "${args[$index]}" == omarchy-pkg-builder:latest-* ]]; then
+  if [[ "${args[$index]}" == nomarchy-pkg-builder:latest-* ]]; then
     args[$index]="$TEST_BUILDER_IMAGE"
   fi
 done
@@ -34,13 +34,13 @@ ENGINE
 chmod +x "$TEST_ROOT/engine/$CONTAINER_ENGINE"
 export TEST_ENGINE TEST_BUILDER_IMAGE
 export PATH="$TEST_ROOT/engine:$PATH"
-export OMARCHY_SKIP_BUILDER_IMAGE=1
-unset OMARCHY_RC_PINS OMARCHY_DEFER_RUNTIME_DEPS OMARCHY_KEEP_BUILD_WORKSPACE
+export NOMARCHY_SKIP_BUILDER_IMAGE=1
+unset NOMARCHY_RC_PINS NOMARCHY_DEFER_RUNTIME_DEPS NOMARCHY_KEEP_BUILD_WORKSPACE
 
 fixture() {
   local name=$1 metadata=$2
-  mkdir -p "$TEST_ROOT/pkgbuilds/$name/.omarchy"
-  printf '{"source":"local"}\n' > "$TEST_ROOT/pkgbuilds/$name/.omarchy/package.json"
+  mkdir -p "$TEST_ROOT/pkgbuilds/$name/.nomarchy"
+  printf '{"source":"local"}\n' > "$TEST_ROOT/pkgbuilds/$name/.nomarchy/package.json"
   cat > "$TEST_ROOT/pkgbuilds/$name/PKGBUILD" <<EOF
 pkgname=$name
 pkgver=1
@@ -51,8 +51,8 @@ license=('MIT')
 options=('!debug')
 $metadata
 package() {
-  [[ ! -e /tmp/omarchy-build-contamination ]] || return 1
-  touch /tmp/omarchy-build-contamination
+  [[ ! -e /tmp/nomarchy-build-contamination ]] || return 1
+  touch /tmp/nomarchy-build-contamination
   install -Dm644 /dev/null "\$pkgdir/usr/share/build-isolation/\$pkgname"
 }
 EOF
@@ -73,19 +73,19 @@ run_build keyring > "$TEST_ROOT/keyring.log" 2>&1 || {
 }
 printf 'PASS: keyring population works without a private key in the image\n'
 
-fixture omarchy-settings ''
-fixture omarchy "depends=('omarchy-settings=1')"
-fixture omarchy-settings-dev "provides=('omarchy-settings'); conflicts=('omarchy-settings')"
-fixture omarchy-dev "depends=('omarchy-settings-dev'); provides=('omarchy'); conflicts=('omarchy')"
-fixture flea "depends=('omarchy')"
+fixture nomarchy-settings ''
+fixture nomarchy "depends=('nomarchy-settings=1')"
+fixture nomarchy-settings-dev "provides=('nomarchy-settings'); conflicts=('nomarchy-settings')"
+fixture nomarchy-dev "depends=('nomarchy-settings-dev'); provides=('nomarchy'); conflicts=('nomarchy')"
+fixture flea "depends=('nomarchy')"
 
 # Both pairs and their consumer in one run. Every package also leaves a
 # /tmp marker: even non-package filesystem changes must stay isolated.
-run_build omarchy-settings omarchy-settings-dev omarchy omarchy-dev flea > "$TEST_ROOT/pairs.log" 2>&1 || {
+run_build nomarchy-settings nomarchy-settings-dev nomarchy nomarchy-dev flea > "$TEST_ROOT/pairs.log" 2>&1 || {
   cat "$TEST_ROOT/pairs.log"
   exit 1
 }
-for package in flea omarchy omarchy-dev omarchy-settings omarchy-settings-dev; do
+for package in flea nomarchy nomarchy-dev nomarchy-settings nomarchy-settings-dev; do
   compgen -G "$TEST_ROOT/build-output/edge/$TEST_ARCH/$package-1-1-*.pkg.tar.zst" >/dev/null
 done
 printf 'PASS: release/dev pairs and Flea build together in isolated roots\n'
@@ -95,13 +95,13 @@ printf 'PASS: release/dev pairs and Flea build together in isolated roots\n'
 # unrelated package still builds in a clean container.
 fixture broken ''
 cat >> "$TEST_ROOT/pkgbuilds/broken/PKGBUILD" <<'EOF'
-prepare() { touch /tmp/omarchy-build-contamination; return 1; }
+prepare() { touch /tmp/nomarchy-build-contamination; return 1; }
 EOF
 fixture consumer "checkdepends_${TEST_ARCH}=('broken')"
 fixture transitive "makedepends=('consumer')"
 fixture independent ''
 failure_status=0
-OMARCHY_BUILD_RESULT_DIR="$TEST_ROOT/results" run_build transitive consumer broken independent > "$TEST_ROOT/failure.log" 2>&1 || failure_status=$?
+NOMARCHY_BUILD_RESULT_DIR="$TEST_ROOT/results" run_build transitive consumer broken independent > "$TEST_ROOT/failure.log" 2>&1 || failure_status=$?
 if [[ "$failure_status" != 2 ]]; then
   cat "$TEST_ROOT/failure.log"
   echo "FAIL: expected completed package failure (2), got $failure_status" >&2
@@ -123,7 +123,7 @@ printf 'PASS: failed prerequisite blocks consumers; independent build remains cl
 # A later job can resolve dependencies from artifacts kept by the caller.
 # Make consumer depend on the already staged fixture without selecting it.
 sed -i "s/^checkdepends_.*/depends=('independent')/" "$TEST_ROOT/pkgbuilds/consumer/PKGBUILD"
-OMARCHY_KEEP_BUILD_WORKSPACE=1 run_build consumer > "$TEST_ROOT/seeded.log" 2>&1 || {
+NOMARCHY_KEEP_BUILD_WORKSPACE=1 run_build consumer > "$TEST_ROOT/seeded.log" 2>&1 || {
   cat "$TEST_ROOT/seeded.log"
   exit 1
 }
@@ -141,7 +141,7 @@ EOF
 cat >> "$TEST_ROOT/pkgbuilds/consumer/PKGBUILD" <<'EOF'
 check() { [[ $(cat /usr/share/build-isolation/independent) == replacement ]]; }
 EOF
-OMARCHY_KEEP_BUILD_WORKSPACE=1 run_build independent consumer > "$TEST_ROOT/rebuilt.log" 2>&1 || {
+NOMARCHY_KEEP_BUILD_WORKSPACE=1 run_build independent consumer > "$TEST_ROOT/rebuilt.log" 2>&1 || {
   cat "$TEST_ROOT/rebuilt.log"
   exit 1
 }
@@ -150,12 +150,12 @@ printf 'PASS: rebuilt artifacts supersede cached packages with the same filename
 # CI's deferred pair mode still accepts the complete request although each
 # half now builds in its own container. An unavailable runtime dependency
 # proves it was deferred; build/test dependencies still use pacman normally.
-sed -i "s/^depends=.*/depends=('omarchy-settings-dev' 'unavailable-runtime-fixture')/" "$TEST_ROOT/pkgbuilds/omarchy-dev/PKGBUILD"
-OMARCHY_DEFER_RUNTIME_DEPS=true run_build omarchy-dev omarchy-settings-dev > "$TEST_ROOT/deferred.log" 2>&1 || {
+sed -i "s/^depends=.*/depends=('nomarchy-settings-dev' 'unavailable-runtime-fixture')/" "$TEST_ROOT/pkgbuilds/nomarchy-dev/PKGBUILD"
+NOMARCHY_DEFER_RUNTIME_DEPS=true run_build nomarchy-dev nomarchy-settings-dev > "$TEST_ROOT/deferred.log" 2>&1 || {
   cat "$TEST_ROOT/deferred.log"
   exit 1
 }
-compgen -G "$TEST_ROOT/build-output/edge/$TEST_ARCH/omarchy-dev-1-1-*.pkg.tar.zst" >/dev/null
+compgen -G "$TEST_ROOT/build-output/edge/$TEST_ARCH/nomarchy-dev-1-1-*.pkg.tar.zst" >/dev/null
 printf 'PASS: deferred pair mode works across isolated containers\n'
 
 # pacman installs the owners a package records, so a file left owned by a
@@ -168,7 +168,7 @@ package() {
 }
 EOF
 owner_status=0
-OMARCHY_BUILD_RESULT_DIR="$TEST_ROOT/owner-results" run_build runner-owned > "$TEST_ROOT/owner.log" 2>&1 || owner_status=$?
+NOMARCHY_BUILD_RESULT_DIR="$TEST_ROOT/owner-results" run_build runner-owned > "$TEST_ROOT/owner.log" 2>&1 || owner_status=$?
 if (( owner_status != 2 )); then
   cat "$TEST_ROOT/owner.log"
   echo "FAIL: expected a refused package (2), got $owner_status" >&2

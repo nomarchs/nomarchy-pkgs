@@ -1,7 +1,7 @@
 # Maintainer: Mikko Nyman <mikko@nyman.xyz>
 # Based on the Arch libfprint package by Jan Alexander Steffens (heftig).
 #
-# Omarchy's fingerprint setup installs this in place of stock libfprint, so
+# Nomarchy's fingerprint setup installs this in place of stock libfprint, so
 # readers upstream supports ahead of an Arch release reach users by bumping
 # the pin here. Pinned to the commit adding the Synaptics reader USB
 # 06cb:010b, missing from stock libfprint 1.94.100; the FocalTech MOC support
