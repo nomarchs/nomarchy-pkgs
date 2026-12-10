@@ -10,7 +10,7 @@
 #
 # Usage: build-matrix [--arch <arch>|all] <package>...
 #   Reads package names on stdin when none are given. With no --arch, every
-#   architecture in CI_ARCHES (default "x86_64 aarch64") the package supports.
+#   architecture in CI_ARCHES (default "x86_64") the package supports.
 #   Output: {"include":[{"package":"x","arch":"x86_64","channels":"edge rc stable","publish_arches":"x86_64","runner":"[\"self-hosted\",\"omarchy-builder\"]"},...]}
 #   arch is where it builds; publish_arches lists every architecture
 #   database the file goes into (all of them for arch=any). runner is the

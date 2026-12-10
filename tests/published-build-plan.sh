@@ -41,7 +41,7 @@ db_entry omarchy-settings 4.0.4rc1-1
 for package in current update rebuild; do db_entry "$package" 1-1; done
 printf '%s\n' new-package other-arch rebuild signature-only update | sort > "$TEST_ROOT/expected"
 
-for arch in x86_64 aarch64; do
+for arch in x86_64; do
   repo="$TEST_ROOT/pkgs.omarchy.org/edge/$arch"
   mkdir -p "$repo"
   tar --zstd -cf "$repo/omarchy.db.tar.zst" -C "$TEST_ROOT/db" .
@@ -50,9 +50,8 @@ for arch in x86_64 aarch64; do
   touch "$repo/unindexed-1-1-$arch.pkg.tar.zst"
   touch "$repo/rebuild-1-1-$arch.pkg.tar.zst"
   touch "$repo/signature-only-1-1-$arch.pkg.tar.zst.sig"
-  other=x86_64
-  [[ "$arch" == x86_64 ]] && other=aarch64
-  touch "$repo/other-arch-1-1-$other.pkg.tar.zst"
+  # Another architecture's archive does not count as published here.
+  touch "$repo/other-arch-1-1-aarch64.pkg.tar.zst"
 
 
   for selection in '' 'omarchy omarchy-settings current update rebuild unindexed signature-only other-arch new-package'; do
@@ -78,7 +77,7 @@ for _ in {1..50}; do
   curl -fsS -o /dev/null "http://127.0.0.1:$port/" 2>/dev/null && break
   sleep 0.1
 done
-for arch in x86_64 aarch64; do
+for arch in x86_64; do
   mkdir -p "$TEST_ROOT/empty-$arch"
   rm -rf "$TEST_ROOT/plan"
   ARCH="$arch" MIRROR=edge DRY_RUN=true PACKAGES='' \

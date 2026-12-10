@@ -6,7 +6,7 @@
 # configuration) holds machines back as soon as it falls behind Arch.
 #
 # Arch's repositories in the container are x86_64, so only recipes that build for
-# x86_64 (or any) are compared. An aarch64-only recipe replaces nothing here.
+# x86_64 (or any) are compared.
 #
 # Every shadow is a decision, so release/shadowed-packages.txt lists each one
 # with its reason. A shadow it does not list fails, and so does a listed name
@@ -207,7 +207,7 @@ fi
 
 # Nothing examined in the whole tree means the tree was not found, not that it
 # is clean. A check that passes when it compared nothing is worse than no
-# check at all. Named packages may all be aarch64-only, which is fine.
+# check at all.
 if (($# == 0 && examined == 0)); then
   print_error "No packages were examined; expected PKGBUILDs under $PKGBUILDS_DIR"
   exit 1
@@ -225,7 +225,7 @@ failed=0
 
 if ((undeclared > 0)); then
   print_error "$undeclared shadowed name(s) are not in ${SHADOW_LIST#"$BUILD_ROOT/"}"
-  echo "Build them for aarch64 only, or list them with the reason Omarchy carries its own build."
+  echo "Drop their recipes, or list them with the reason Omarchy carries its own build."
   failed=1
 fi
 

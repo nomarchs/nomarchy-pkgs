@@ -18,8 +18,6 @@ PR's packages do not see each other's fresh builds; they resolve from `edge`.
 4. Blocks consumers of a failed prerequisite while continuing independent
    builds.
 
-Example: `steam` on aarch64 depends on `gtk2`, so `gtk2` is built first.
-
 Isolation also lets the release and dev Omarchy pairs build in the same run:
 Flea can install `omarchy` without preventing `omarchy-dev` from installing
 its conflicting settings package in a different container.
@@ -40,14 +38,14 @@ image in `tests/build-isolation.Dockerfile`.
 ## Daily builder images
 
 `Refresh builder images` builds fresh `edge` environments daily at 04:23 UTC,
-when their inputs change on `master`, and on manual dispatch. x86_64 and
-aarch64 build on native GitHub-hosted runners, without occupying the DO
+when their inputs change on `master`, and on manual dispatch. The x86_64
+image builds on a native GitHub-hosted runner, without occupying the DO
 package-builder pool. Each candidate must pass `tests/build-isolation.sh`,
 including real package builds, before publication to
 `ghcr.io/omacom/omarchy-pkg-builder`. Only `master` in this repository can
 publish; PR workflows cannot replace the shared images.
-PRs that change image inputs also build and test both candidates on native
-runners, with a read-only token and no registry publication.
+PRs that change image inputs also build and test the candidate on a native
+runner, with a read-only token and no registry publication.
 
 The compatibility tag contains the architecture, mirror, and a hash of the
 entire `build/` context, including executable bits and symlink targets but

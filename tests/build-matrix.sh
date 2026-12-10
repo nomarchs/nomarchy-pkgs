@@ -1,7 +1,6 @@
 #!/bin/bash
-# Self-test for the runner each build gets (package_runner, and the "runner"
-# field bin/build-matrix puts on every entry): aarch64 kernels on the large
-# arm64 machine, everything else where it was.
+# Self-test for the build matrix: only x86_64 is built, even for recipes that
+# still list aarch64, and every entry names its runner (package_runner).
 set -euo pipefail
 ROOT=$(realpath "${BASH_SOURCE[0]%/*}/..")
 BUILD_ROOT="$ROOT"
@@ -11,47 +10,28 @@ pass() { echo "PASS: $1"; }
 fail() { echo "FAIL: $1"; exit 1; }
 
 DROPLET='["self-hosted","omarchy-builder"]'
-GITHUB_ARM='["ubuntu-24.04-arm"]'
-KERNEL_ARM='["namespace-profile-arm64-linux-apple-12x32"]'
 
-check() {
-  local want="$1" name="$2" arch="$3" got
-  got=$(package_runner "$name" "$arch")
-  [[ $got == "$want" ]] || fail "$name on $arch builds on $got, expected $want"
-}
-
-for kernel in linux-omarchy-aarch64 linux-aurora linux-omarchy; do
-  check "$KERNEL_ARM" "$kernel" aarch64
+for package in linux-omarchy omarchy-settings gliff hyprland nvidia-open-dkms; do
+  got=$(package_runner "$package" x86_64)
+  [[ $got == "$DROPLET" ]] || fail "$package builds on $got, expected $DROPLET"
 done
-pass "an aarch64 kernel builds on the Apple-backed runner at Namespace"
-
-for kernel in linux-omarchy linux-omarchy-bore linux-omarchy-eevdf; do
-  check "$DROPLET" "$kernel" x86_64
-done
-pass "an x86_64 kernel stays on the droplet pool"
-
-check "$GITHUB_ARM" linux-aarch64-pkgbase-shim aarch64
-check "$GITHUB_ARM" linux-firmware-cirrus-dx13260 aarch64
-pass "a linux-* package that is no kernel stays on GitHub's arm64 runner"
-
-for package in omarchy-settings gliff hyprland nvidia-open-dkms alinux; do
-  check "$GITHUB_ARM" "$package" aarch64
-  check "$DROPLET" "$package" x86_64
-done
-pass "every other package builds where it did"
+pass "every package builds on the droplet pool"
 
 # Each value has to be what runs-on takes: a JSON list of labels.
-for runner in "$DROPLET" "$GITHUB_ARM" "$KERNEL_ARM"; do
-  jq -e 'type == "array" and length > 0 and all(type == "string")' <<<"$runner" >/dev/null || fail "not a list of labels: $runner"
-done
-pass "every runner is a JSON list of labels"
+jq -e 'type == "array" and length > 0 and all(type == "string")' <<<"$DROPLET" >/dev/null || fail "not a list of labels: $DROPLET"
+pass "the runner is a JSON list of labels"
 
-# The matrix carries the rule: every entry names its runner, and it is the
-# one package_runner gives for that package and architecture.
-matrix=$("$ROOT/bin/build-matrix" linux-aurora linux-aarch64-pkgbase-shim omarchy-settings)
-[[ $(jq '.include | length' <<<"$matrix") -ge 4 ]] || fail "matrix: $matrix"
+# omarchy-settings still lists aarch64; ath12k-board-fallback is arch=any.
+matrix=$("$ROOT/bin/build-matrix" omarchy-settings ath12k-board-fallback)
+[[ $(jq -c '[.include[].arch] | unique' <<<"$matrix") == '["x86_64"]' ]] || fail "matrix builds more than x86_64: $matrix"
+[[ $(jq -c '[.include[].publish_arches] | unique' <<<"$matrix") == '["x86_64"]' ]] || fail "matrix publishes more than x86_64: $matrix"
+[[ $(jq '.include | length' <<<"$matrix") -eq 2 ]] || fail "matrix: $matrix"
+pass "a recipe that lists aarch64 builds and publishes only x86_64"
+
 while read -r package arch runner; do
   [[ $runner == "$(package_runner "$package" "$arch")" ]] || fail "matrix entry $package $arch has runner $runner"
 done < <(jq -r '.include[] | "\(.package) \(.arch) \(.runner)"' <<<"$matrix")
-[[ $(jq -r '.include[] | select(.package == "linux-aurora") | .runner' <<<"$matrix") == "$KERNEL_ARM" ]] || fail "linux-aurora in the matrix: $matrix"
 pass "bin/build-matrix puts the runner on every entry"
+
+"$ROOT/bin/build-matrix" --arch aarch64 omarchy-settings >/dev/null 2>&1 && fail "build-matrix accepted --arch aarch64"
+pass "build-matrix refuses aarch64"

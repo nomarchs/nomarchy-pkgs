@@ -9,7 +9,7 @@ source "$ROOT/helpers/package-owners.sh"
 T=$(mktemp -d); chmod 755 "$T"; trap 'rm -rf "$T"' EXIT
 
 # A vendor tarball made by a CI runner records its files as uid 1001, as
-# Bitwarden's arm64 release does.
+# some vendor releases do.
 mkdir -p "$T/vendor/app"
 echo app > "$T/vendor/app/app"
 bsdtar -czf "$T/vendor.tar.gz" --uid 1001 --gid 1001 -C "$T/vendor" app

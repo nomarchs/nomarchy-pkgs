@@ -6,7 +6,7 @@ BUILD_ROOT=$(realpath "${BASH_SOURCE[0]%/*}/..")
 source "$BUILD_ROOT/helpers/paths.sh"
 
 usage() {
-  echo "Usage: bin/builder-image {key|build} [--arch x86_64|aarch64] [--mirror edge|rc|stable] [--tag IMAGE] [--fresh]"
+  echo "Usage: bin/builder-image {key|build} [--arch x86_64] [--mirror edge|rc|stable] [--tag IMAGE] [--fresh]"
 }
 
 command=${1:-}

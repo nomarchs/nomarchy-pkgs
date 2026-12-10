@@ -4,7 +4,8 @@ Recipes and tooling for the packages Omarchy ships from
 `https://pkgs.omarchy.org/<channel>/<arch>`.
 
 - **Channels:** `edge` → `rc` → `stable`. Packages only move forward.
-- **Architectures:** `x86_64` and `aarch64`.
+- **Architectures:** `x86_64` only. Recipes shared with upstream Omarchy keep
+  their `aarch64` entries to stay close to upstream; nothing builds them.
 - **Recipes:** one directory per package in `pkgbuilds/<package>/`, with a
   `PKGBUILD` and `.omarchy/package.json`.
 
@@ -32,8 +33,8 @@ Questions and problems: open an issue on this repository.
 
    An imported recipe is Omarchy's from then on; there is no AUR sync.
 3. Write `pkgbuilds/my-package/PKGBUILD` to Arch packaging standards.
-   - List every architecture it supports in `arch=()`: `x86_64`, `aarch64`,
-     or `any`. CI builds each one.
+   - List the architecture it supports in `arch=()`: `x86_64` or `any`. CI
+     builds x86_64 only.
    - Pin every git source with `#commit=<sha>` or `#tag=<tag>`. An unpinned
      source is rejected; `tests/pinned-sources.sh` checks it locally.
    - Fill the checksums: run `updpkgsums` (from `pacman-contrib`) in the
@@ -78,13 +79,11 @@ Questions and problems: open an issue on this repository.
    ```bash
    bin/build --package my-package --dry-run       # Show the plan
    bin/build --package my-package                 # Build for x86_64
-   bin/build --package my-package --arch aarch64  # Emulated on an x86_64 machine; slow
    ```
 
    `--dry-run` only shows the plan; it does not validate the recipe. The
-   package lands unsigned in `build-output/edge/<arch>/`. Install it with
-   `pacman -U` to try it. CI builds aarch64 natively, so a local aarch64
-   build is optional.
+   package lands unsigned in `build-output/edge/x86_64/`. Install it with
+   `pacman -U` to try it.
 6. Open a PR against `master` with one package in it. Say what the package
    is, and how you tested it.
 
@@ -108,7 +107,7 @@ Questions and problems: open an issue on this repository.
    PR `build-approved`. Until then it shows **Awaiting build approval**, or,
    for your first PR here, GitHub's own "workflows awaiting approval".
    Builds cost machines, so they run for trusted authors only.
-2. **CI builds the package** for each architecture and runs the tests. The
+2. **CI builds the package** for x86_64 and runs the tests. The
    required checks are `result`, `self-tests` and `build-isolation`.
 3. **It merges itself when green**, if it changes only package files.
 4. **It is published to `edge`** within minutes of merging, and reaches
@@ -144,9 +143,8 @@ pkgs.omarchy.org        served from the R2 bucket omarchy-pkgs through a CDN
 To ship a change: open a PR, wait for green, merge. Nothing else is needed.
 
 1. **Build.** `build-pr.yml` builds every package directory the PR touches,
-   once, against `edge`. x86_64 builds on an ephemeral DigitalOcean droplet
-   (runner label `omarchy-builder`), aarch64 on GitHub's `ubuntu-24.04-arm`
-   (aarch64 kernels on Namespace; see [the runner table](#where-a-package-is-published)).
+   once, against `edge`, on an ephemeral DigitalOcean droplet (runner label
+   `omarchy-builder`).
    Each build is kept as a workflow artifact for 7 days, named
    `<package>-<arch>-<git tree hash of the package directory>`.
 2. **Merge.** Branch protection requires `result`, `self-tests` and
@@ -181,19 +179,10 @@ Every package reaches every channel. Nothing is held to edge: a package that
 must not reach rc yet is left out of the promotion by naming the ones that
 should go.
 
-A package is published for each architecture in its `arch=()`. An `arch=any`
-package builds once and goes into both architectures' databases.
-
-It also decides where each build runs (`package_runner` in
-`helpers/package-metadata.sh`):
-
-| Build | Runner |
-|---|---|
-| x86_64 | the droplet pool |
-| aarch64 | GitHub's `ubuntu-24.04-arm` (4 vCPU) |
-| aarch64 kernel (`linux-*`) | `namespace-profile-arm64-linux-apple-12x32` (Linux on Apple Silicon, 12 vCPU) |
-
-A build that has to be repeated at merge runs on the same runner.
+A package is published for x86_64 when its `arch=()` lists `x86_64` or
+`any`; an `aarch64` entry is ignored. Every build runs on the droplet pool
+(`package_runner` in `helpers/package-metadata.sh`), and so does a build that
+has to be repeated at merge.
 
 Everything not on the fast ring reaches `rc` and `stable` by promotion: see
 [Releases](#releases).
@@ -230,9 +219,6 @@ from each channel's own repositories and fails the build when:
   the same bytes whatever we rebuild, so for it only the library check
   applies.
 
-On aarch64 every channel runs the same live Arch Linux ARM repositories, so
-only the rules are checked there.
-
 A package that fails the check comes off the fast ring; nothing else about it
 changes.
 
@@ -267,7 +253,6 @@ For a run that failed, see [When a publish fails](#when-a-publish-fails).
 gh workflow run build-pr.yml -R omacom/omarchy-pkgs -f packages="<package> ..."
 
 bin/build --package <package>                  # Locally; needs Docker or Podman
-bin/build --package <package> --arch aarch64   # Emulated on an x86_64 machine
 bin/build --package <package> --dry-run        # Show the plan only
 ```
 
@@ -295,7 +280,7 @@ a local checkout.
    ```
 
    It removes every entry built from those pkgbases, split and `-debug`
-   packages included, from both architectures. It refuses a package that
+   packages included. It refuses a package that
    still has a recipe on `master`. Package files stay in the bucket: nothing
    references them once the entries are gone.
 
@@ -310,7 +295,7 @@ gh workflow run promote.yml -R omacom/omarchy-pkgs -f direction="edge -> rc" -f 
 gh workflow run promote.yml -R omacom/omarchy-pkgs -f direction="rc -> stable" -f packages="<pkgbase> ..."
 ```
 
-For each architecture, `bin/promote-channel` moves every pkgbase the source
+`bin/promote-channel` moves every pkgbase the source
 channel holds a newer version of, or one the destination lacks. With
 `packages` it moves only those. Otherwise it is everything on the source
 channel, except:
@@ -346,7 +331,7 @@ What each channel serves. A database lists every package as
 `<name>-<version>/`:
 
 ```bash
-for channel in edge rc stable; do for arch in x86_64 aarch64; do
+for channel in edge rc stable; do for arch in x86_64; do
   db=$(curl -fsSL "https://pkgs.omarchy.org/$channel/$arch/omarchy.db?$RANDOM" | bsdtar -tf - 2>/dev/null)
   if [[ -z $db ]]; then found="COULD NOT READ THE DATABASE"
   else found=$(awk -F/ -v p="<package>" '{n=$1; sub(/-[^-]+-[^-]+$/, "", n)} n==p && $2=="" {print $1}' <<<"$db"); fi
@@ -362,7 +347,7 @@ split package is not always the recipe directory.
 List a whole channel:
 
 ```bash
-curl -fsSL https://pkgs.omarchy.org/stable/aarch64/omarchy.db | bsdtar -tf - | grep '/$'
+curl -fsSL https://pkgs.omarchy.org/stable/x86_64/omarchy.db | bsdtar -tf - | grep '/$'
 ```
 
 ### Read the publish log
@@ -466,7 +451,7 @@ Then act on which job failed:
 | `publish` shows cancelled | | Someone cancelled it, or it timed out. Merges queue for the publish lock rather than replacing each other. Republish the merge's packages with a dispatch |
 
 **The Publish step writes channels in a fixed order:** `edge` then `rc` then
-`stable`, x86_64 before aarch64. It stops at the first one that fails, so the
+`stable`. It stops at the first one that fails, so the
 earlier ones are complete, and running it again finishes the rest: a file
 already uploaded with the same bytes is only added to the database.
 
@@ -482,8 +467,8 @@ packages with a dispatch.
 
 Afterwards, [check that the version is live](#check-that-a-version-is-live).
 
-**Promote channel and Build release candidate** write the same way: x86_64
-first, then aarch64, and a promotion in batches of about 2 GiB. What was
+**Promote channel and Build release candidate** write the same way, a
+promotion in batches of about 2 GiB. What was
 written before a failure is complete, and a rerun picks up where it stopped
 (`gh run rerun <run-id> --failed`); the run's summary says what moved. A
 promoted file that does not match its source database (`does not match its
@@ -544,9 +529,8 @@ prefixes remain unchanged so existing PRs keep receiving updates. The separate
   it conflicts with `master`. Packages pinned from the same upstream branch
   (`omarchy-dev` and `omarchy-settings-dev`) share a PR, because they move in
   lockstep.
-- **A package with no upstream declaration or hook gets no upstream updates.** That
-  includes the kernels (`linux-omarchy*`, `linux-aurora`): bump
-  them by PR.
+- **A package with no upstream declaration or hook gets no upstream updates.**
+  Bump it by PR.
 - `sync-upstream.yml` reports each completed run to Basecamp when
   `BASECAMP_CHATBOT_URL` is set, identifying the hourly or six-hourly group.
   Individual package update and PR check
@@ -596,7 +580,7 @@ Details: [docs/upstream-sources.md](docs/upstream-sources.md),
 workflows that do the work:
 
 - **Build release candidate** (`release-rc.yml`) builds the `rc` branch's pins
-  for both architectures and publishes them to `rc`, then carries the same
+  and publishes them to `rc`, then carries the same
   files to `edge` when newer than what edge serves.
 - **Promote channel** (`promote.yml`) carries `rc` into `stable` when the
   train ships, and `edge` into `rc` when a minor or major train opens.
@@ -618,7 +602,7 @@ Both can also be run from the Actions tab. Read
 - **Don't cancel a publish run.** If one is cancelled, republish its packages
   with a dispatch.
 - **Check after a manual publish.** Confirm the package and version are in
-  the channel database for each architecture it ships to.
+  the channel database.
 
 ## Layout
 

@@ -21,11 +21,6 @@ OFFICIAL_REPOS=" core extra multilib core-debug extra-debug "
 PUBLISHED_BASE_URL="${OMARCHY_PUBLISHED_BASE_URL:-https://pkgs.omarchy.org}"
 PUBLISHED_MIRRORS=(edge stable)
 
-# The edge mirror of Arch Linux ARM the aarch64 builder resolves
-# (build/Dockerfile); override it only when the builder mirror changes.
-ALARM_BASE_URL="${OMARCHY_ALARM_BASE_URL:-https://arm-mirror.omarchy.org/aarch64}"
-ALARM_REPOS=(core extra alarm aur)
-
 usage() {
   cat <<EOF
 Usage: $0 [PACKAGE...]
@@ -41,8 +36,7 @@ The versions the current pkgrel was bumped for are recorded per published
 architecture in rebuilt_against, and written by this command:
 
   { "rebuild_on": ["qt6-base"], "rebuilt_against": {
-      "x86_64": { "qt6-base": "6.11.2-3" },
-      "aarch64": { "qt6-base": "6.11.2-2" }
+      "x86_64": { "qt6-base": "6.11.2-3" }
   } }
 
 pkgrel is bumped unless every package named in rebuild_on is recorded and still
@@ -66,9 +60,8 @@ Examples:
   $0                   # Update every package that declares rebuild_on
   $0 quickshell-git    # Update specific packages
 
-x86_64 trigger versions come from the local pacman database; aarch64 versions
-come from the live Arch Linux ARM repository database. A trigger this
-repository carries for an architecture shadows both, so its version is the
+Trigger versions come from the local pacman database. A trigger this
+repository carries for an architecture shadows it, so its version is the
 checked-in recipe's once edge publishes it. Every architecture in CI_ARCHES
 (what a merge builds) that the package supports is considered.
 EOF
@@ -117,53 +110,9 @@ native_repo_version() {
   ' <<<"$info"
 }
 
-load_alarm_repo() {
-  local repo="$1" db index
-  index="$TEMP_DIR/alarm-$repo.index"
-  [[ -f "$index" ]] && return 0
-
-  db="$TEMP_DIR/alarm-$repo.db"
-  if ! curl -fsSL --max-time 120 -o "$db" "$ALARM_BASE_URL/$repo/$repo.db" 2>/dev/null; then
-    print_error "Could not read the aarch64 $repo repository database"
-    return 1
-  fi
-  if ! tar -tf "$db" >/dev/null 2>&1; then
-    print_error "Unreadable aarch64 $repo repository database"
-    return 1
-  fi
-
-  tar -xOf "$db" --wildcards '*/desc' 2>/dev/null | awk '
-    function emit() {
-      if (name != "" && version != "") {
-        print name "\t" version
-        if (base != "" && base != name) print base "\t" version
-      }
-      name=""; base=""; version=""
-    }
-    $0 == "%FILENAME%" { emit(); next }
-    $0 == "%NAME%" { if (name != "" && version != "") emit(); getline; name=$0; next }
-    $0 == "%BASE%" { getline; base=$0; next }
-    $0 == "%VERSION%" { getline; version=$0; next }
-    END { emit() }
-  ' >"$index"
-}
-
-alarm_repo_version() {
-  local package="$1" repo version
-  for repo in "${ALARM_REPOS[@]}"; do
-    load_alarm_repo "$repo" || return 1
-    version=$(awk -F '\t' -v package="$package" '$1 == package { print $2; exit }' "$TEMP_DIR/alarm-$repo.index")
-    if [[ -n "$version" ]]; then
-      echo "$version"
-      return 0
-    fi
-  done
-}
-
 repo_version() { # repo_version <arch> <package>
   case "$1" in
     x86_64) native_repo_version "$2" ;;
-    aarch64) alarm_repo_version "$2" ;;
     *) return 1 ;;
   esac
 }
@@ -241,8 +190,8 @@ published_version() {
 }
 
 # A trigger this repository builds for the architecture. The builder lists
-# [omarchy] ahead of the distribution repositories, so this recipe, not Arch or
-# Arch Linux ARM, decides what a dependent links against.
+# [omarchy] ahead of the distribution repositories, so this recipe, not Arch,
+# decides what a dependent links against.
 carried_trigger_dir() { # carried_trigger_dir <arch> <trigger>
   local pkgdir
   pkgdir=$(package_dir_for_name "$2") || return 1
@@ -329,8 +278,8 @@ write_pkgrel() {
   mv "$scratch" "$pkgbuild"
 }
 
-# A package built against a trigger's ABI pins it exactly, once per architecture
-# because Arch Linux ARM can trail x86_64: depends_x86_64=('hyprland=0.56.2').
+# A package built against a trigger's ABI pins it exactly, in the array of the
+# architecture it was built for: depends_x86_64=('hyprland=0.56.2').
 # Rebuilding against a newer trigger has to move that pin with it, or the
 # rebuilt package demands the version it no longer loads into. Unpinned
 # dependencies, and pins outside the per-architecture arrays, are left alone.
@@ -731,10 +680,6 @@ case "$url" in
     db="$(dirname "$0")/omarchy-${channel##*/}-$arch.db.tar.zst"
     [[ -f "$db" ]] || db="$(dirname "$0")/omarchy.db.tar.zst"
     ;;
-  */aarch64/*)
-    repo="${url%/*}"
-    db="$(dirname "$0")/alarm-${repo##*/}.db"
-    ;;
   *) db="" ;;
 esac
 [[ -f "$db" && -n "$out" ]] || exit 22
@@ -748,31 +693,6 @@ selftest_channel() { # selftest_channel <root> <channel> <arch> [name=version...
   local root="$1" channel="$2" arch="$3"
   shift 3
   selftest_db "$root/stub/omarchy-$channel-$arch.db.tar.zst" "$@"
-}
-
-selftest_alarm() {
-  local root="$1"
-  shift
-  local repo staging="$root/stub/alarm-db" entry name version
-
-  for repo in core extra; do
-    rm -rf "$staging"
-    mkdir -p "$staging"
-    if [[ "$repo" == "core" ]]; then
-      mkdir -p "$staging/unrelated-1-1"
-      printf '%%FILENAME%%\nunrelated-1-1-aarch64.pkg.tar.zst\n\n%%NAME%%\nunrelated\n\n%%BASE%%\nunrelated\n\n%%VERSION%%\n1-1\n' \
-        > "$staging/unrelated-1-1/desc"
-    else
-      for entry in "$@"; do
-        name="${entry%=*}"
-        version="${entry#*=}"
-        mkdir -p "$staging/$name-$version"
-        printf '%%FILENAME%%\n%s-%s-aarch64.pkg.tar.zst\n\n%%NAME%%\n%s\n\n%%BASE%%\n%s\n\n%%VERSION%%\n%s\n' \
-          "$name" "$version" "$name" "$name" "$version" > "$staging/$name-$version/desc"
-      done
-    fi
-    tar -czf "$root/stub/alarm-$repo.db" -C "$staging" .
-  done
 }
 
 cmd_self_test() {
@@ -875,74 +795,17 @@ cmd_self_test() {
   check "suffix recorded for the next AUR sync" 1 \
     "$(jq -r '.pkgrel.suffix' "$root/pkgbuilds/t-aur/.omarchy/package.json")"
 
-  echo "A dependency is tracked independently for both published architectures:"
-  root=$(selftest_root multiarch)
-  selftest_package "$root" t-multi 1 '{"source":"local","rebuild_on":["dep-a"],"rebuilt_against":{"dep-a":"1-1"}}' 1.0 'x86_64 aarch64'
-  selftest_pacman "$root" dep-a=1-1
-  selftest_published "$root"
-  selftest_alarm "$root" dep-a=2-1
-  SELFTEST_ARCHES="x86_64 aarch64"
-  check "run succeeds" 0 "$(run_case "$root")"
-  unset SELFTEST_ARCHES
-  check "pkgrel bumped once" 2 "$(pkgrel_of "$root/pkgbuilds/t-multi")"
-  check "x86_64 trigger recorded" "1-1" \
-    "$(jq -r '.rebuilt_against.x86_64["dep-a"]' "$root/pkgbuilds/t-multi/.omarchy/package.json")"
-  check "aarch64 trigger recorded" "2-1" \
-    "$(jq -r '.rebuilt_against.aarch64["dep-a"]' "$root/pkgbuilds/t-multi/.omarchy/package.json")"
-
-  echo "An ARM-only run records only the ARM dependency state:"
-  root=$(selftest_root arm-only)
-  selftest_package "$root" t-arm 1 '{"source":"local","rebuild_on":["dep-a"]}' 1.0 'x86_64 aarch64'
-  selftest_pacman "$root"
-  selftest_published "$root"
-  selftest_alarm "$root" dep-a=2-1
-  SELFTEST_ARCHES=aarch64
-  check "run succeeds" 0 "$(run_case "$root")"
-  unset SELFTEST_ARCHES
-  check "pkgrel bumped" 2 "$(pkgrel_of "$root/pkgbuilds/t-arm")"
-  check "ARM trigger recorded" "2-1" \
-    "$(jq -r '.rebuilt_against.aarch64["dep-a"]' "$root/pkgbuilds/t-arm/.omarchy/package.json")"
-  check "x86_64 was not consulted" "false" \
-    "$(jq -r '.rebuilt_against | has("x86_64")' "$root/pkgbuilds/t-arm/.omarchy/package.json")"
-
-  echo "An x86-only package ignores ARM during a dual-architecture run:"
-  root=$(selftest_root x86-package)
-  selftest_package "$root" t-x86 1 '{"source":"local","rebuild_on":["dep-a"],"rebuilt_against":{"dep-a":"1-1"}}'
-  selftest_pacman "$root" dep-a=1-1
-  selftest_published "$root"
-  selftest_alarm "$root" dep-a=2-1
-  SELFTEST_ARCHES="x86_64 aarch64"
-  check "run succeeds" 0 "$(run_case "$root")"
-  unset SELFTEST_ARCHES
-  check "pkgrel untouched" 1 "$(pkgrel_of "$root/pkgbuilds/t-x86")"
-
-  echo "An ARM-only package is checked when no architecture list is given:"
-  root=$(selftest_root arm-default)
-  selftest_package "$root" t-arm-default 1 '{"source":"local","rebuild_on":["dep-a"],"rebuilt_against":{"aarch64":{"dep-a":"1-1"}}}' 1.0 aarch64
-  selftest_pacman "$root"
-  selftest_published "$root"
-  selftest_alarm "$root" dep-a=2-1
-  SELFTEST_ARCHES=default
-  check "run succeeds" 0 "$(run_case "$root")"
-  unset SELFTEST_ARCHES
-  check "pkgrel bumped" 2 "$(pkgrel_of "$root/pkgbuilds/t-arm-default")"
-  check "ARM trigger recorded" "2-1" \
-    "$(jq -r '.rebuilt_against.aarch64["dep-a"]' "$root/pkgbuilds/t-arm-default/.omarchy/package.json")"
-
-  echo "A dependency carried here for ARM is read from its recipe once edge publishes it:"
+  echo "A dependency carried here is read from its recipe once edge publishes it:"
   root=$(selftest_root carried)
-  selftest_package "$root" t-carried 1.1 '{"source":"local"}' 0.15.1 aarch64
-  selftest_package "$root" t-linked 3 '{"source":"local","rebuild_on":["t-carried"],"rebuilt_against":{"x86_64":{"t-carried":"0.15.1-1"},"aarch64":{"t-carried":"0.15.0-2"}}}' 1.0 'x86_64 aarch64'
+  selftest_package "$root" t-carried 1.1 '{"source":"local"}' 0.15.1
+  selftest_package "$root" t-linked 3 '{"source":"local","rebuild_on":["t-carried"],"rebuilt_against":{"x86_64":{"t-carried":"0.15.0-2"}}}'
   selftest_pacman "$root" t-carried=0.15.1-1
   selftest_published "$root"
-  selftest_alarm "$root" t-carried=0.15.1-1
-  selftest_channel "$root" edge aarch64 t-carried=0.15.1-1.1
+  selftest_channel "$root" edge x86_64 t-carried=0.15.1-1.1
   SELFTEST_ARCHES=default
   check "run succeeds" 0 "$(run_case "$root")"
   check "pkgrel bumped" 4 "$(pkgrel_of "$root/pkgbuilds/t-linked")"
-  check "the carried version is recorded, not Arch Linux ARM's" "0.15.1-1.1" \
-    "$(jq -r '.rebuilt_against.aarch64["t-carried"]' "$root/pkgbuilds/t-linked/.omarchy/package.json")"
-  check "x86_64, where nothing is carried, still reads the distribution" "0.15.1-1" \
+  check "the carried version is recorded, not the distribution's" "0.15.1-1.1" \
     "$(jq -r '.rebuilt_against.x86_64["t-carried"]' "$root/pkgbuilds/t-linked/.omarchy/package.json")"
   check "a second run succeeds" 0 "$(run_case "$root")"
   unset SELFTEST_ARCHES
@@ -950,32 +813,26 @@ cmd_self_test() {
 
   echo "A carried dependency that edge does not publish yet leaves its dependents alone:"
   root=$(selftest_root carried-in-flight)
-  selftest_package "$root" t-carried 1.2 '{"source":"local"}' 0.15.1 aarch64
-  selftest_package "$root" t-linked 4 '{"source":"local","rebuild_on":["t-carried"],"rebuilt_against":{"aarch64":{"t-carried":"0.15.1-1.1"}}}' 1.0 aarch64
-  selftest_pacman "$root"
+  selftest_package "$root" t-carried 1.2 '{"source":"local"}' 0.15.1
+  selftest_package "$root" t-linked 4 '{"source":"local","rebuild_on":["t-carried"],"rebuilt_against":{"x86_64":{"t-carried":"0.15.1-1.1"}}}'
+  selftest_pacman "$root" t-carried=0.15.1-1
   selftest_published "$root"
-  selftest_alarm "$root" t-carried=0.15.1-1
-  selftest_channel "$root" edge aarch64 t-carried=0.15.1-1.1
-  SELFTEST_ARCHES=aarch64
+  selftest_channel "$root" edge x86_64 t-carried=0.15.1-1.1
   check "run succeeds" 0 "$(run_case "$root")"
-  unset SELFTEST_ARCHES
   check "pkgrel untouched" 4 "$(pkgrel_of "$root/pkgbuilds/t-linked")"
   check "record untouched" "0.15.1-1.1" \
-    "$(jq -r '.rebuilt_against.aarch64["t-carried"]' "$root/pkgbuilds/t-linked/.omarchy/package.json")"
+    "$(jq -r '.rebuilt_against.x86_64["t-carried"]' "$root/pkgbuilds/t-linked/.omarchy/package.json")"
 
   echo "A carried dependency whose edge database cannot be read fails the run:"
   root=$(selftest_root carried-unreadable)
-  selftest_package "$root" t-carried 1.1 '{"source":"local"}' 0.15.1 aarch64
-  selftest_package "$root" t-linked 3 '{"source":"local","rebuild_on":["t-carried"],"rebuilt_against":{"aarch64":{"t-carried":"0.15.0-2"}}}' 1.0 aarch64
-  selftest_pacman "$root"
+  selftest_package "$root" t-carried 1.1 '{"source":"local"}' 0.15.1
+  selftest_package "$root" t-linked 3 '{"source":"local","rebuild_on":["t-carried"],"rebuilt_against":{"x86_64":{"t-carried":"0.15.0-2"}}}'
+  selftest_pacman "$root" t-carried=0.15.1-1
   selftest_published "$root"
-  selftest_alarm "$root" t-carried=0.15.1-1
-  SELFTEST_ARCHES=aarch64
   check "run fails" 1 "$(run_case "$root")"
   check "pkgrel untouched" 3 "$(pkgrel_of "$root/pkgbuilds/t-linked")"
-  printf 'not a database\n' > "$root/stub/omarchy-edge-aarch64.db.tar.zst"
+  printf 'not a database\n' > "$root/stub/omarchy-edge-x86_64.db.tar.zst"
   check "a corrupt download fails the run too" 1 "$(run_case "$root")"
-  unset SELFTEST_ARCHES
   check "pkgrel still untouched" 3 "$(pkgrel_of "$root/pkgbuilds/t-linked")"
 
   echo "A PKGBUILD that branches on CARCH at file scope still reads its version:"
@@ -1000,12 +857,12 @@ PKG
 
   echo "A carried recipe's version is spelled the way makepkg publishes it:"
   root=$(selftest_root carried-epoch)
-  selftest_package "$root" t-epoch 1.1 '{"source":"local"}' 0.15.1 aarch64
-  check "no epoch" "0.15.1-1.1" "$(carried_version aarch64 "$root/pkgbuilds/t-epoch")"
+  selftest_package "$root" t-epoch 1.1 '{"source":"local"}' 0.15.1
+  check "no epoch" "0.15.1-1.1" "$(carried_version x86_64 "$root/pkgbuilds/t-epoch")"
   echo 'epoch=0' >> "$root/pkgbuilds/t-epoch/PKGBUILD"
-  check "a zero epoch is left out" "0.15.1-1.1" "$(carried_version aarch64 "$root/pkgbuilds/t-epoch")"
+  check "a zero epoch is left out" "0.15.1-1.1" "$(carried_version x86_64 "$root/pkgbuilds/t-epoch")"
   echo 'epoch=2' >> "$root/pkgbuilds/t-epoch/PKGBUILD"
-  check "a real epoch is kept" "2:0.15.1-1.1" "$(carried_version aarch64 "$root/pkgbuilds/t-epoch")"
+  check "a real epoch is kept" "2:0.15.1-1.1" "$(carried_version x86_64 "$root/pkgbuilds/t-epoch")"
 
   echo ""
   if [[ "$failures" -eq 0 ]]; then

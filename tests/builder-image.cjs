@@ -54,9 +54,9 @@ test('image keys are stable across checkout location and timestamp changes', t =
   assert.equal(b.key(), key);
 });
 
-test('image keys separate architectures, mirrors, content, modes and symlink targets', t => {
+test('image keys separate mirrors, content, modes and symlink targets', t => {
   const f = fixture(t);
-  const keys = new Set([f.key(), f.key('--arch', 'aarch64'), f.key('--mirror', 'rc'), f.key('--mirror', 'stable')]);
+  const keys = new Set([f.key(), f.key('--mirror', 'rc'), f.key('--mirror', 'stable')]);
   writeFileSync(join(f.directory, 'build/input'), 'new input\n');
   keys.add(f.key());
   chmodSync(join(f.directory, 'build/input'), 0o755);
@@ -66,7 +66,7 @@ test('image keys separate architectures, mirrors, content, modes and symlink tar
   rmSync(join(f.directory, 'build/link'));
   symlinkSync('Dockerfile', join(f.directory, 'build/link'));
   keys.add(f.key());
-  assert.equal(keys.size, 8);
+  assert.equal(keys.size, 7);
   mkdirSync(join(f.directory, 'pkgbuilds/example'), { recursive: true });
   const key = f.key();
   writeFileSync(join(f.directory, 'pkgbuilds/example/PKGBUILD'), 'pkgver=2\n');
@@ -75,21 +75,21 @@ test('image keys separate architectures, mirrors, content, modes and symlink tar
 
 test('fresh builds refresh package layers and record their compatibility key', t => {
   const f = fixture(t);
-  const key = f.key('--arch', 'aarch64');
-  const result = f.run(['build', '--arch', 'aarch64', '--tag', 'candidate:test', '--fresh']);
+  const key = f.key();
+  const result = f.run(['build', '--tag', 'candidate:test', '--fresh']);
   assert.equal(result.status, 0, result.stderr);
   const build = f.calls().find(args => args[0] === 'buildx');
   assert.ok(build.includes('--no-cache'));
   assert.ok(build.includes('--pull'));
   assert.ok(build.includes('--load'));
-  assert.ok(build.includes('--platform=linux/arm64'));
+  assert.ok(build.includes('--platform=linux/amd64'));
   assert.ok(build.includes(`org.omarchy.builder.key=${key}`));
   assert.ok(build.includes('candidate:test'));
 });
 
 test('invalid targets fail before starting an image build', t => {
   const f = fixture(t);
-  for (const args of [['key', '--arch', 'invalid'], ['build', '--mirror', 'invalid'], ['key', '--fresh']]) {
+  for (const args of [['key', '--arch', 'invalid'], ['key', '--arch', 'aarch64'], ['build', '--mirror', 'invalid'], ['key', '--fresh']]) {
     assert.notEqual(f.run(args).status, 0);
   }
 });

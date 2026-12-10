@@ -56,60 +56,6 @@ check_engine() {
   fi
 }
 
-docker_native_arch() {
-  case "$(uname -m)" in
-    x86_64) echo x86_64 ;;
-    aarch64 | arm64) echo aarch64 ;;
-    *) return 1 ;;
-  esac
-}
-
-setup_qemu() {
-  local target_arch="${1:-aarch64}"
-
-  if [[ "$CONTAINER_ENGINE" == "podman" ]]; then
-    local registration="/proc/sys/fs/binfmt_misc/qemu-$target_arch"
-    local packaged_registration="/usr/lib/binfmt.d/qemu-$target_arch-static.conf"
-    local flags=""
-
-    if [[ -r "$registration" ]]; then
-      flags=$(sed -n 's/^flags: //p' "$registration")
-    fi
-
-    if [[ "$flags" == *F* && "$flags" == *C* ]]; then
-      print_success "QEMU $target_arch emulation is registered"
-      return 0
-    fi
-
-    print_error "Rootless Podman requires QEMU binfmt registration with the F and C flags"
-    print_info "F keeps the emulator available inside containers; C lets container sudo preserve credentials."
-    print_info "Configure it once with:"
-    echo "    sudo pacman -S --needed qemu-user-static qemu-user-static-binfmt"
-    echo "    sudo mkdir -p /etc/binfmt.d"
-    echo "    sed 's/:FP$/:FPC/' $packaged_registration | sudo tee /etc/binfmt.d/qemu-$target_arch-static.conf >/dev/null"
-    echo "    sudo systemctl restart systemd-binfmt"
-    exit 1
-  fi
-
-  # Register emulators for builds whose target differs from the host, with
-  # the F and C flags (tonistiigi/binfmt always sets both). The image tag pins
-  # the QEMU version every emulated build runs under; multiarch/qemu-user-static
-  # stopped at QEMU 7.2, which breaks qmake's compiler probe on current gcc.
-  # Uninstall first: install leaves an existing registration (an older
-  # emulator) in place and exits 0.
-  local platform_arch
-  case "$target_arch" in
-    aarch64) platform_arch=arm64 ;;
-    x86_64) platform_arch=amd64 ;;
-    *) platform_arch="$target_arch" ;;
-  esac
-  if ! "$CONTAINER_ENGINE" run --rm --privileged docker.io/tonistiigi/binfmt:qemu-v10.2.3-68 --uninstall "qemu-$target_arch" --install "$platform_arch" >/dev/null 2>&1; then
-    print_error "Failed to set up QEMU emulation"
-    exit 1
-  fi
-  print_success "QEMU emulation enabled"
-}
-
 build_docker_image() {
   local build_dir="$1"
   local arch="${2:-x86_64}"
@@ -117,16 +63,14 @@ build_docker_image() {
   local platform=""
   local image_tag="omarchy-pkg-builder:latest-$arch-$mirror"
 
-  
   case "$arch" in
-    x86_64)  platform="linux/amd64" ;;
-    aarch64) platform="linux/arm64" ;;
+    x86_64) platform="linux/amd64" ;;
     *)
       print_error "Unsupported architecture: $arch"
       exit 1
       ;;
   esac
-  
+
   print_info "Building container image for $arch ($platform) using $mirror mirror..."
 
   if [[ "$CONTAINER_ENGINE" == "docker" ]]; then
@@ -150,9 +94,8 @@ build_docker_image() {
 get_platform_arg() {
   local arch="$1"
   case "$arch" in
-    x86_64)  echo "--platform=linux/amd64" ;;
-    aarch64) echo "--platform=linux/arm64" ;;
-    *)       return 1 ;;
+    x86_64) echo "--platform=linux/amd64" ;;
+    *) return 1 ;;
   esac
 }
 

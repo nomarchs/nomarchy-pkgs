@@ -7,7 +7,7 @@ BUILD_ROOT=$(realpath "${BASH_SOURCE[0]%/*}/..")
 source "$BUILD_ROOT/helpers/message-helpers.sh"
 source "$BUILD_ROOT/helpers/docker-helpers.sh"
 check_engine
-TEST_ARCH=$(docker_native_arch)
+TEST_ARCH=x86_64
 TEST_BUILDER_IMAGE=${TEST_BUILDER_IMAGE:-omarchy-pkg-builder:latest-$TEST_ARCH-edge}
 TEST_ROOT=$(mktemp -d)
 trap 'rm -rf "$TEST_ROOT"' EXIT
@@ -183,9 +183,7 @@ fi
 printf 'PASS: a package with a file owned by uid 1001 never reaches the output\n'
 
 fixture excluded ''
-other_arch=aarch64
-[[ $TEST_ARCH == aarch64 ]] && other_arch=x86_64
-sed -i "s/^arch=.*/arch=('$other_arch')/" "$TEST_ROOT/pkgbuilds/excluded/PKGBUILD"
+sed -i "s/^arch=.*/arch=('aarch64')/" "$TEST_ROOT/pkgbuilds/excluded/PKGBUILD"
 run_build excluded > "$TEST_ROOT/empty.log" 2>&1 || { cat "$TEST_ROOT/empty.log"; exit 1; }
 grep -q 'Total packages: 0' "$TEST_ROOT/empty.log"
 if grep -q 'in a fresh container' "$TEST_ROOT/empty.log"; then

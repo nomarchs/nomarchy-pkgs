@@ -66,8 +66,7 @@ inspect() {
 inspect edge
 
 failed=()
-# Every channel is checked on both architectures: aarch64 rc and stable run
-# their own Arch Linux ARM snapshots, as x86_64's run Arch's.
+# Every channel runs its own Arch snapshot, so each one is checked.
 for channel in $channels; do
   [[ $channel == edge ]] && continue
   validate_mirror "$channel" || { print_error "Invalid channel: $channel"; exit 2; }
