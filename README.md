@@ -184,12 +184,16 @@ bin/nomarchy-pkgs pin <ref> --pr             # ... push a branch (runtime-<short
 bin/nomarchy-pkgs pin --rebuild              # Same commit again: bump pkgrel
 ```
 
-The version is `<base>.r<N>.g<short>`: `N` is
-`git rev-list --count --first-parent <commit>` in nomarchs/nomarchy, `short`
-the first seven characters of the commit, and `base` the `X.Y.Z` of the current
-`pkgver` (4.5.0; there are no release tags yet), or `--base X.Y.Z`. `_tag` stays
-empty. A new commit resets `pkgrel` to 1, and a version that does not sort
-after the current one is refused. The checksum of the git source comes from
+The version comes from the release tags `v*` of nomarchs/nomarchy: `tag` is
+`git describe --tags --abbrev=0 --match 'v*' <commit>`, `N` is
+`git rev-list --count <tag>..<commit>` and `short` the first seven characters
+of the commit. On a tag the version is the tag without its `v` (`0.1.0rc2`) and
+`_tag` names the tag; between releases it is `<tag without v>.r<N>.g<short>`
+(`0.1.0rc1.r12.gabc1234`) and `_tag` is empty. Pre-release tags carry no
+separator (`v0.1.0rc2`, not `v0.1.0-rc2`), so pacman sorts
+`0.1.0rc1.r12.gabc1234` before `0.1.0rc2` and `0.1.0rc2` before `0.1.0`; a tag
+in another form is refused. A new commit resets `pkgrel` to 1, and a version
+that does not sort after the current one is refused. The checksum of the git source comes from
 `makepkg -g`; the clone it needs is cached in `.srcdest/`. Without `--pr`
 nothing is pushed.
 

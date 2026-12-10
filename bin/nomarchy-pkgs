@@ -5,12 +5,16 @@
 # identical _tag/_commit/pkgver/pkgrel/sha256sums. `pin` rewrites both in
 # lockstep and fills the checksum with makepkg -g.
 #
-# Versioning (see the PKGBUILD header comments):
-#   pkgver  <base>.r<N>.g<short>  N = git rev-list --count --first-parent <commit>,
-#                                 short = the first 7 characters of the commit
-#   base    the X.Y.Z of the current pkgver (no release tags exist yet); --base
-#           overrides it
-#   _tag    empty: pins are cut from commits
+# Versioning (see the PKGBUILD header comments), from the release tags v* of
+# nomarchs/nomarchy:
+#   tag     git describe --tags --abbrev=0 --match 'v*' <commit>
+#   pkgver  <tag without v>                     on the tag itself (a release)
+#           <tag without v>.r<N>.g<short>       after it: N = git rev-list
+#                                               --count <tag>..<commit>, short =
+#                                               the first 7 characters of the commit
+#           Pre-release tags are attached (v0.1.0rc2): pacman sorts
+#           0.1.0rc1.r12.g... < 0.1.0rc2 < 0.1.0.
+#   _tag    the tag on a release, empty otherwise
 #   pkgrel  1 on every pkgver change; +1 only for --rebuild of the same commit.
 #           epoch is never set by tooling.
 
@@ -43,7 +47,6 @@ Commands:
 Options for pin:
   --dry-run       Rewrite scratch copies, show the diff against the checked-in
                   PKGBUILDs, and write nothing
-  --base <X.Y.Z>  Base version (default: the base of the current pkgver)
   --rebuild       Same commit: bump pkgrel to repackage it
   --commit        Commit both PKGBUILDs on the current branch
   --pr            Commit, push and open a pull request against $BASE_BRANCH
@@ -57,15 +60,34 @@ EOF
 
 # --- version helpers ---------------------------------------------------------
 
-# pin_pkgver <base> <count> <commit>
-pin_pkgver() {
-  echo "$1.r$2.g${3:0:7}"
+# nomarchy_pkgver <tag> <count> <commit>: v0.1.0rc1 12 abc1234def ->
+# 0.1.0rc1.r12.gabc1234; v0.1.0rc2 0 <commit> -> 0.1.0rc2. A tag whose version
+# has a separator before the pre-release part (v0.1.0-rc2, v0.1.0.rc2) is
+# refused: it would not be a valid pkgver, or would sort after the release.
+nomarchy_pkgver() {
+  local version="${1#v}"
+  if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)*([a-z]+[0-9]*)?$ ]]; then
+    print_error "Release tag '$1' is not v<X.Y.Z>[<pre-release>]" >&2
+    return 1
+  fi
+  if [[ "$2" == 0 ]]; then
+    echo "$version"
+  else
+    echo "$version.r$2.g${3:0:7}"
+  fi
 }
 
-# The X.Y.Z a pkgver starts with: 4.5.0.r11.gebe09dc -> 4.5.0, 4.5.0 -> 4.5.0.
-version_base() {
-  [[ "$1" =~ ^([0-9]+\.[0-9]+\.[0-9]+)(\.r[0-9]+\.g[0-9a-f]+)?$ ]] || return 1
-  echo "${BASH_REMATCH[1]}"
+# commit_version <repo> <commit>: "<tag> <pkgver>" for a commit, from the
+# newest release tag it contains.
+commit_version() {
+  local tag count pkgver
+  tag=$(git -C "$1" describe --tags --abbrev=0 --match 'v*' "$2" 2>/dev/null) || {
+    print_error "No release tag v* precedes ${2:0:12}" >&2
+    return 1
+  }
+  count=$(git -C "$1" rev-list --count "$tag..$2")
+  pkgver=$(nomarchy_pkgver "$tag" "$count" "$2") || return 1
+  echo "$tag $pkgver"
 }
 
 pkgbuild_var() {
@@ -132,13 +154,13 @@ guard_lockstep() {
 
 # --- PKGBUILD rewriting ------------------------------------------------------
 
-# rewrite_pkgbuild <PKGBUILD> <commit> <pkgver> <pkgrel>
+# rewrite_pkgbuild <PKGBUILD> <tag> <commit> <pkgver> <pkgrel>
 rewrite_pkgbuild() {
   sed -i \
-    -e "s|^_tag=.*|_tag=''|" \
-    -e "s|^_commit=.*|_commit='$2'|" \
-    -e "s|^pkgver=.*|pkgver=$3|" \
-    -e "s|^pkgrel=.*|pkgrel=$4|" \
+    -e "s|^_tag=.*|_tag='$2'|" \
+    -e "s|^_commit=.*|_commit='$3'|" \
+    -e "s|^pkgver=.*|pkgver=$4|" \
+    -e "s|^pkgrel=.*|pkgrel=$5|" \
     "$1"
 }
 
@@ -159,12 +181,13 @@ generate_checksum() {
   echo "$sum"
 }
 
-# pin_into <root> <commit> <pkgver> <pkgrel>: rewrite <root>/<pkg>/PKGBUILD
-# for both packages, checksum included, and check the pair is in lockstep.
+# pin_into <root> <tag> <commit> <pkgver> <pkgrel>: rewrite
+# <root>/<pkg>/PKGBUILD for both packages, checksum included, and check the
+# pair is in lockstep.
 pin_into() {
-  local root="$1" commit="$2" pkgver="$3" pkgrel="$4" pkg sum
+  local root="$1" tag="$2" commit="$3" pkgver="$4" pkgrel="$5" pkg sum
   for pkg in "${RELEASE_PACKAGES[@]}"; do
-    rewrite_pkgbuild "$root/$pkg/PKGBUILD" "$commit" "$pkgver" "$pkgrel"
+    rewrite_pkgbuild "$root/$pkg/PKGBUILD" "$tag" "$commit" "$pkgver" "$pkgrel"
   done
   print_info "Generating sha256sums (makepkg -g)..."
   sum=$(generate_checksum "$root/${RELEASE_PACKAGES[0]}") || return 1
@@ -185,10 +208,9 @@ pin_into() {
 # --- pin command -------------------------------------------------------------
 
 cmd_pin() {
-  local ref="" base="" dry_run=false rebuild=false do_commit=false open_pr=false
+  local ref="" dry_run=false rebuild=false do_commit=false open_pr=false
   while [[ $# -gt 0 ]]; do
     case $1 in
-    --base) base="${2:?--base needs X.Y.Z}"; shift 2 ;;
     --rebuild) rebuild=true; shift ;;
     --commit) do_commit=true; shift ;;
     --pr) do_commit=true; open_pr=true; shift ;;
@@ -225,27 +247,19 @@ cmd_pin() {
     if [[ "$rebuild" == true ]]; then ref="$current_commit"; else ref="$DEFAULT_REF"; fi
   fi
 
-  if [[ -z "$base" ]]; then
-    base=$(version_base "$current_pkgver") || {
-      print_error "Cannot read X.Y.Z from the current pkgver '$current_pkgver'; pass --base"
-      exit 1
-    }
-  elif [[ ! "$base" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    print_error "Invalid --base '$base' (expected X.Y.Z)"
-    exit 1
-  fi
-
   ensure_clone
-  local commit count pkgver pkgrel=1
+  local commit tag pkgver version pkgrel=1
   commit=$(resolve_commit "$ref") || {
     print_error "'$ref' is no commit, branch or tag of $UPSTREAM_URL"
     exit 1
   }
   if ! git -C "$CLONE_DIR" merge-base --is-ancestor "$commit" "refs/heads/$DEFAULT_REF" 2>/dev/null; then
-    print_warning "${commit:0:12} is not on $DEFAULT_REF; its count follows its own first-parent history"
+    print_warning "${commit:0:12} is not on $DEFAULT_REF; its count follows its own history"
   fi
-  count=$(git -C "$CLONE_DIR" rev-list --count --first-parent "$commit")
-  pkgver=$(pin_pkgver "$base" "$count" "$commit")
+  version=$(commit_version "$CLONE_DIR" "$commit") || exit 1
+  read -r tag pkgver <<<"$version"
+  # Only a release carries its tag.
+  [[ "$pkgver" == "${tag#v}" ]] || tag=""
 
   if [[ "$commit" == "$current_commit" && "$pkgver" == "$current_pkgver" ]]; then
     if [[ "$rebuild" == true ]]; then
@@ -266,6 +280,7 @@ cmd_pin() {
   print_info "Packages: ${RELEASE_PACKAGES[*]}"
   print_info "Ref:      $ref"
   print_info "Commit:   $commit"
+  print_info "Tag:      ${tag:-(none, not a release)}"
   print_info "Version:  $current_pkgver-$current_pkgrel -> $pkgver-$pkgrel"
   echo ""
 
@@ -276,7 +291,7 @@ cmd_pin() {
     for pkg in "${RELEASE_PACKAGES[@]}"; do
       cp -r "$BUILD_ROOT/pkgbuilds/$pkg" "$scratch/$pkg"
     done
-    pin_into "$scratch" "$commit" "$pkgver" "$pkgrel" || exit 1
+    pin_into "$scratch" "$tag" "$commit" "$pkgver" "$pkgrel" || exit 1
     for pkg in "${RELEASE_PACKAGES[@]}"; do
       diff -u --label "pkgbuilds/$pkg/PKGBUILD" --label "pkgbuilds/$pkg/PKGBUILD (pinned)" \
         "$BUILD_ROOT/pkgbuilds/$pkg/PKGBUILD" "$scratch/$pkg/PKGBUILD" || status=1
@@ -297,7 +312,7 @@ cmd_pin() {
     (cd "$BUILD_ROOT" && git switch --quiet -c "$branch")
   fi
 
-  pin_into "$BUILD_ROOT/pkgbuilds" "$commit" "$pkgver" "$pkgrel" || exit 1
+  pin_into "$BUILD_ROOT/pkgbuilds" "$tag" "$commit" "$pkgver" "$pkgrel" || exit 1
 
   if (cd "$BUILD_ROOT" && git diff --quiet -- pkgbuilds/nomarchy/PKGBUILD pkgbuilds/nomarchy-settings/PKGBUILD); then
     print_success "Already pinned to $pkgver-$pkgrel from ${commit:0:12}; nothing changed (--rebuild repackages it)"
@@ -346,16 +361,35 @@ cmd_self_test() {
   print_header "nomarchy-pkgs self-test"
 
   echo "Version format:"
-  check "pkgver from base, count and commit" 4.5.0.r11.gebe09dc \
-    "$(pin_pkgver 4.5.0 11 ebe09dc8815c11a9c687bfd6f6cd8276d2d2bb1a)"
-  check "base of a pinned pkgver" 4.5.0 "$(version_base 4.5.0.r11.gebe09dc)"
-  check "base of a plain release" 4.5.0 "$(version_base 4.5.0)"
-  check "an unparseable pkgver has no base" fail "$(version_base 4.5.0rc1 || echo fail)"
+  check "pkgver between releases" 0.1.0rc1.r12.gabc1234 "$(nomarchy_pkgver v0.1.0rc1 12 abc1234def)"
+  check "pkgver on a release tag" 0.1.0rc2 "$(nomarchy_pkgver v0.1.0rc2 0 abc1234)"
+  check "a tag with a separator is refused" fail "$(nomarchy_pkgver v0.1.0-rc2 0 abc1234 2>/dev/null || echo fail)"
 
   echo "Pacman ordering:"
-  check "a higher count sorts after a lower one" 1 "$(vercmp 4.5.0.r11.gebe09dc 4.5.0.r9.gc5f5cfb)"
-  check "a new base sorts after any count of the old one" 1 "$(vercmp 4.6.0.r12.g0000000 4.5.0.r999.gfffffff)"
-  check "a pin sorts after the plain base" 1 "$(vercmp 4.5.0.r1.gabcdef0 4.5.0)"
+  check "a pin after rc1 sorts before rc2" -1 "$(vercmp 0.1.0rc1.r12.gabc1234 0.1.0rc2)"
+  check "a release candidate sorts before the release" -1 "$(vercmp 0.1.0rc2 0.1.0)"
+  check "a higher count sorts after a lower one" 1 "$(vercmp 0.1.0rc1.r12.gabc1234 0.1.0rc1.r9.gfffffff)"
+  check "a pin sorts after its tag" 1 "$(vercmp 0.1.0rc1.r1.gabcdef0 0.1.0rc1)"
+
+  echo "Tag lookup:"
+  local repo="$scratch/repo" first tagged later
+  fixture_git() {
+    git -C "$repo" -c user.name=test -c user.email=test@example.invalid \
+      -c commit.gpgsign=false -c tag.gpgsign=false "$@"
+  }
+  git init --quiet "$repo"
+  fixture_git commit --quiet --allow-empty -m one
+  first=$(fixture_git rev-parse HEAD)
+  fixture_git commit --quiet --allow-empty -m two
+  tagged=$(fixture_git rev-parse HEAD)
+  fixture_git tag v0.1.0rc1
+  fixture_git tag other-1
+  fixture_git commit --quiet --allow-empty -m three
+  fixture_git commit --quiet --allow-empty -m four
+  later=$(fixture_git rev-parse HEAD)
+  check "a tagged commit is its tag" "v0.1.0rc1 0.1.0rc1" "$(commit_version "$repo" "$tagged")"
+  check "a later commit counts from the tag" "v0.1.0rc1 0.1.0rc1.r2.g${later:0:7}" "$(commit_version "$repo" "$later")"
+  check "a commit before any release tag has no version" fail "$(commit_version "$repo" "$first" 2>/dev/null || echo fail)"
 
   echo "Rewriting:"
   local pkg
@@ -363,9 +397,9 @@ cmd_self_test() {
     mkdir -p "$scratch/$pkg"
     cat > "$scratch/$pkg/PKGBUILD" <<'PKG'
 pkgname=fixture
-_tag='v4.4.0'
+_tag='v0.1.0rc1'
 _commit='0000000000000000000000000000000000000000'
-pkgver=4.4.0
+pkgver=0.1.0rc1
 pkgrel=3
 if [[ -n "${NOMARCHY_SRC:-}" ]]; then
   sha256sums=()
@@ -374,17 +408,21 @@ else
   sha256sums=('1111111111111111111111111111111111111111111111111111111111111111')
 fi
 PKG
-    rewrite_pkgbuild "$scratch/$pkg/PKGBUILD" ebe09dc8815c11a9c687bfd6f6cd8276d2d2bb1a 4.5.0.r11.gebe09dc 1
+    rewrite_pkgbuild "$scratch/$pkg/PKGBUILD" "" ebe09dc8815c11a9c687bfd6f6cd8276d2d2bb1a 0.1.0rc1.r11.gebe09dc 1
     write_checksum "$scratch/$pkg/PKGBUILD" e35b807917cc24b16bb3d0ffb9a6b85ae69475a8fe8d0024d051587a1e3e2940
   done
   local dir="$scratch/${RELEASE_PACKAGES[0]}"
   check "_tag emptied" "" "$(pkgbuild_var "$dir" _tag)"
   check "_commit set" ebe09dc8815c11a9c687bfd6f6cd8276d2d2bb1a "$(pkgbuild_var "$dir" _commit)"
-  check "pkgver set" 4.5.0.r11.gebe09dc "$(pkgbuild_var "$dir" pkgver)"
+  check "pkgver set" 0.1.0rc1.r11.gebe09dc "$(pkgbuild_var "$dir" pkgver)"
   check "pkgrel reset" 1 "$(pkgbuild_var "$dir" pkgrel)"
   check "checksum set" e35b807917cc24b16bb3d0ffb9a6b85ae69475a8fe8d0024d051587a1e3e2940 "$(pkgbuild_var "$dir" sha256sums)"
   check "the local-source branch keeps its empty checksums" 1 "$(grep -c '^  sha256sums=()$' "$dir/PKGBUILD")"
   check "the pair is in lockstep" 0 "$(guard_lockstep "$scratch/${RELEASE_PACKAGES[0]}" "$scratch/${RELEASE_PACKAGES[1]}" >/dev/null; echo $?)"
+  mkdir -p "$scratch/release"
+  cp "$dir/PKGBUILD" "$scratch/release/PKGBUILD"
+  rewrite_pkgbuild "$scratch/release/PKGBUILD" v0.1.0rc2 ebe09dc8815c11a9c687bfd6f6cd8276d2d2bb1a 0.1.0rc2 1
+  check "a release sets _tag" v0.1.0rc2 "$(pkgbuild_var "$scratch/release" _tag)"
   sed -i 's/^pkgrel=.*/pkgrel=2/' "$scratch/${RELEASE_PACKAGES[1]}/PKGBUILD"
   check "a pkgrel mismatch breaks lockstep" 1 "$(guard_lockstep "$scratch/${RELEASE_PACKAGES[0]}" "$scratch/${RELEASE_PACKAGES[1]}" >/dev/null; echo $?)"
 

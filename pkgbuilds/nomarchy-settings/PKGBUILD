@@ -1,18 +1,22 @@
 # Maintainer: Ryan Hughes <ryan@omarchy.org>
-# Release versioning convention (do not "fix" this; enforced by bin/nomarchy-pkgs release):
-#  - Pre-releases use the ATTACHED form pkgver=X.Y.ZrcN — NO separator. pacman's
-#    vercmp orders 4.0.0rc1 < 4.0.0rc2 < 4.0.0, but 4.0.0.rc1 and 4.0.0_rc1
-#    both sort AFTER 4.0.0 and would strand users on the pre-release.
+# Release versioning convention (do not "fix" this; set by bin/nomarchy-pkgs pin):
+#  - pkgver follows the release tags v* of nomarchs/nomarchy: the tag without
+#    its v on a release (0.1.0rc2), <tag>.r<commits since the tag>.g<short
+#    commit> between releases (0.1.0rc1.r12.gabc1234).
+#  - Pre-releases use the ATTACHED form X.Y.ZrcN — NO separator. pacman's
+#    vercmp orders 0.1.0rc1 < 0.1.0rc1.r12.gabc1234 < 0.1.0rc2 < 0.1.0, but
+#    0.1.0.rc1 and 0.1.0_rc1 both sort AFTER 0.1.0 and would strand users on
+#    the pre-release.
 #  - pkgrel resets to 1 whenever pkgver changes; bump pkgrel alone only to
 #    repackage the same source.
 #  - epoch is a manual escape hatch decided by a human; tooling never sets it.
 #  - _commit is the single source of truth for what gets built. _tag is
-#    provenance only (empty when cut from a bare commit). nomarchy and
+#    provenance only (empty between releases). nomarchy and
 #    nomarchy-settings must always carry identical _tag/_commit/pkgver/sha256sums.
 pkgname='nomarchy-settings'
-_tag=''
+_tag='v0.1.0rc1'
 _commit='e70b1799daef87449fa83bcd62e266c8a623c2b5'
-pkgver=4.5.0.r17.ge70b179
+pkgver=0.1.0rc1
 pkgrel=1
 pkgdesc='Nomarchy user defaults, /etc/skel content, fonts, plymouth theme, and support helpers'
 # Arch-specific because the shipped /etc tree is not the same on every
