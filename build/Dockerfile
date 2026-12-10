@@ -36,14 +36,10 @@ RUN mkdir -p /etc/pacman.d && \
     esac && \
     printf '[options]\nHoldPkg = pacman glibc\nArchitecture = auto\nSigLevel = Required DatabaseOptional\nLocalFileSigLevel = Optional\n\n%b' "$REPOS" > /etc/pacman.conf
 
+# x86_64 builds take Arch's packages from Arch's own mirrors, whatever the
+# channel: Nomarchy follows Arch directly instead of a snapshot mirror.
 RUN if [ "${TARGETARCH}" = "amd64" ]; then \
-        if [ "${MIRROR}" = "stable" ]; then \
-            printf 'Server = https://stable-mirror.omarchy.org/$repo/os/$arch\n' > /etc/pacman.d/mirrorlist; \
-        elif [ "${MIRROR}" = "rc" ]; then \
-            printf 'Server = https://rc-mirror.omarchy.org/$repo/os/$arch\n' > /etc/pacman.d/mirrorlist; \
-        else \
-            printf 'Server = https://mirror.omarchy.org/$repo/os/$arch\n' > /etc/pacman.d/mirrorlist; \
-        fi; \
+        printf 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch\nServer = https://mirror.rackspace.com/archlinux/$repo/os/$arch\n' > /etc/pacman.d/mirrorlist; \
     else \
         if [ "${MIRROR}" = "stable" ]; then \
             printf 'Server = https://arm-stable-mirror.omarchy.org/$arch/$repo\n' > /etc/pacman.d/mirrorlist; \
@@ -109,23 +105,8 @@ RUN ln -sf /usr/lib/os-release /etc/os-release && \
         pacman-key --populate archlinux; \
     fi
 
-# Setup Omarchy keyring manually before adding repo (avoids keyserver trust issues)
-# Note: Repository is removed at the end since build scripts add it dynamically.
-# The keyring comes from this image's own channel (the bare /$arch path is a
-# stale legacy layout). It is always taken from the x86_64 tree, whatever the
-# image's own architecture: omarchy-keyring is an arch=any package, and the
-# x86_64 tree is the one that exists before a new architecture has published
-# anything. Bootstrapping from the target's own tree would make the first
-# aarch64 build depend on an aarch64 repository that only that build can
-# create.
-ARG MIRROR=edge
-RUN pacman-key --recv-keys 40DFB630FF42BCFFB047046CF0134EE680CAC571 --keyserver keys.openpgp.org && \
-    pacman-key --lsign-key 40DFB630FF42BCFFB047046CF0134EE680CAC571 && \
-    printf '\n[omarchy]\nSigLevel = Optional\nServer = https://pkgs.omarchy.org/%s/x86_64\n' "${MIRROR}" >> /etc/pacman.conf && \
-    pacman -Sy --noconfirm && \
-    pacman -S --noconfirm omarchy-keyring && \
-    pacman-key --populate omarchy && \
-    sed -i '/^\[omarchy\]/,/^$/d' /etc/pacman.conf
+# No package repository of our own is trusted here: build.sh resolves the
+# packages built in the same run from a local, unsigned build repository.
 
 RUN pacman -Syu --noconfirm && \
     pacman -S --noconfirm \
@@ -155,7 +136,7 @@ RUN useradd -m -G wheel -s /bin/bash builder && \
 RUN sed -i 's/^#MAKEFLAGS=.*/MAKEFLAGS="-j$(nproc)"/' /etc/makepkg.conf && \
     sed -i 's/^COMPRESSZST=.*/COMPRESSZST=(zstd -c -z -q --threads=0 -)/' /etc/makepkg.conf && \
     sed -i "s|^PKGEXT=.*|PKGEXT='.pkg.tar.zst'|" /etc/makepkg.conf && \
-    sed -i 's|^#\?PACKAGER=.*|PACKAGER="Omarchy <pkgs@omarchy.org>"|' /etc/makepkg.conf
+    sed -i 's|^#\?PACKAGER=.*|PACKAGER="Nomarchy <signing@nomarchy.dev>"|' /etc/makepkg.conf
 
 # Pacman wrapper that auto-resolves package conflicts (e.g. rustup vs rust).
 # makepkg only passes --noconfirm to pacman, which defaults to 'N' on conflict
@@ -170,7 +151,7 @@ WORKDIR /src
 
 CMD ["/bin/bash"]
 
-LABEL maintainer="Omarchy <https://omarchy.org>"
+LABEL maintainer="nomarchs <https://github.com/nomarchs>"
 LABEL description="Multi-architecture Arch Linux package build environment"
 LABEL version="2.0"
 LABEL architectures="x86_64,aarch64"

@@ -31,7 +31,7 @@ source "$HELPERS_DIR/package-owners.sh"
 # copy when one is mounted (the build-plan test uses one), otherwise the public
 # channel, whose URL then also serves as pacman's dependency repository.
 # Set OMARCHY_PUBLISHED_REPO_URL= (empty) to disable the remote fallback.
-PUBLISHED_REPO_URL=${OMARCHY_PUBLISHED_REPO_URL-https://pkgs.omarchy.org}
+PUBLISHED_REPO_URL=${OMARCHY_PUBLISHED_REPO_URL-}
 PUBLISHED_DB_DIR="$FINAL_OUTPUT_DIR"
 PUBLISHED_REPO_SERVER=""
 if [[ ! -f "$FINAL_OUTPUT_DIR/omarchy.db.tar.zst" && ! -f "$FINAL_OUTPUT_DIR/omarchy.db" && -n "$PUBLISHED_REPO_URL" ]]; then
