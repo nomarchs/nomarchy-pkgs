@@ -10,11 +10,11 @@ https://pkgs2.nomarchy.dev/nomarchy/x86_64/   (mirror of pkgs1)
 
 - **One repository, no channels.** Every package is published to `[nomarchy]`
   and nowhere else.
-- **Architectures:** `x86_64` only. Recipes shared with upstream Nomarchy keep
+- **Architectures:** `x86_64` only. Recipes shared with upstream Omarchy keep
   their `aarch64` entries to stay close to upstream; nothing builds them.
 - **Recipes:** one directory per package in `pkgbuilds/<package>/`, with a
   `PKGBUILD` and `.nomarchy/package.json`.
-- **Origin:** a fork of Nomarchy's `nomarchy-pkgs`; see [UPSTREAM.md](UPSTREAM.md).
+- **Origin:** a fork of Omarchy's `omarchy-pkgs`; see [UPSTREAM.md](UPSTREAM.md).
 
 ## Contribute a package
 
@@ -193,9 +193,9 @@ of the commit. On a tag the version is the tag without its `v` (`0.1.0rc2`) and
 separator (`v0.1.0rc2`, not `v0.1.0-rc2`), so pacman sorts
 `0.1.0rc1.r12.gabc1234` before `0.1.0rc2` and `0.1.0rc2` before `0.1.0`; a tag
 in another form is refused. A new commit resets `pkgrel` to 1, and a version
-that does not sort after the current one is refused. The checksum of the git source comes from
-`makepkg -g`; the clone it needs is cached in `.srcdest/`. Without `--pr`
-nothing is pushed.
+that does not sort after the current one is refused. The checksum of the git
+source comes from `makepkg -g`; the clone it needs is cached in `.srcdest/`.
+Without `--pr` nothing is pushed.
 
 ### Check that a version is live
 
@@ -261,7 +261,7 @@ Podman and the builder image. The tools carry their own self-tests:
 | Field | Meaning |
 |---|---|
 | `source` | Always `local`. |
-| `upstream` | Where releases come from. Mutually exclusive with an `.nomarchy/upstream.sh` hook. |
+| `upstream` | Where releases come from. Mutually exclusive with a `.nomarchy/upstream.sh` hook. |
 | `min_release_age` | Hold a new upstream release back this long (`"24h"`, `"2d"`). A release whose age cannot be proven fails the sync. |
 | `auto_merge` | `true` puts the package in `bin/sync-upstream`'s `auto-merge` lane (`--lane`), meant for an hourly sync. Needs an upstream declaration. |
 | `release_ring` | `fast` is upstream's channel setting. With one repository it changes nothing about publishing; it is kept so shared recipes stay close to upstream, and it still cannot be combined with `rebuild_on`. |

@@ -1,4 +1,4 @@
-# Maintainer: Nomarchy <packages@omarchy.org>
+# Maintainer: Omarchy <packages@omarchy.org>
 
 pkgname=intel-ipu7-camera
 pkgver=1.0.6

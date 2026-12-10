@@ -18,7 +18,7 @@ _tag='v0.1.0rc1'
 _commit='e70b1799daef87449fa83bcd62e266c8a623c2b5'
 pkgver=0.1.0rc1
 pkgrel=1
-pkgdesc='Beautiful, modern, and opinionated Arch Linux by DHH'
+pkgdesc='Beautiful, modern, and opinionated Arch Linux desktop, based on Omarchy by DHH'
 # The payload is architecture-independent, but the dependency set is not: the
 # boot stack differs per architecture (see depends_x86_64 / depends_aarch64),
 # and makepkg only honours arch-suffixed arrays on arch-specific packages.

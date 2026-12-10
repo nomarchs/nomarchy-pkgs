@@ -17,7 +17,7 @@ usage() {
   cat <<EOF
 Usage: $0 <package> [OPTIONS]
 
-Create an Nomarchy-owned package. --source aur imports a starting recipe once;
+Create a Nomarchy-owned package. --source aur imports a starting recipe once;
 future releases must use an upstream watch, provider, or hook.
 
 Options:

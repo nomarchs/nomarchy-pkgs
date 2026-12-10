@@ -1,5 +1,5 @@
 # Electron's renderer sandbox needs unprivileged user namespaces, or else a
-# setuid-root chrome-sandbox. Upstream nomarchy-pkgs probes for user namespaces
+# setuid-root chrome-sandbox. Upstream omarchy-pkgs probes for user namespaces
 # inside package() and sets 4755 when they are missing. That is wrong twice
 # for this repo: the build runs in a CI container where the probe fails, so
 # every user would get the setuid helper; and the helper lives under

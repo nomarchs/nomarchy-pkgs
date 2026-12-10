@@ -1,7 +1,7 @@
 From: Kolbas <pkolbas@pm.me>
 Subject: [PATCH] ipu7x: set Intel CVS pad formats for ov08x40
 
-Lunar Lake analog of Nomarchy's 0006 (ipu75xa) and of the ipu8 config part of
+Lunar Lake analog of Omarchy's 0006 (ipu75xa) and of the ipu8 config part of
 upstream intel/ipu7-camera-hal f167239b3ecf. On Linux 7.2 the "Intel CVS"
 bridge entity sits between ov08x40 and the IPU7 CSI2 receiver; its pad formats
 must be set or link validation fails at stream-on. Links stay sensor -> CSI2:

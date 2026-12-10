@@ -1,4 +1,4 @@
-# Cua's published profile kit, scoped to its ABI packages at Nomarchy's measured versions, plus a separately pinned Nomarchy patch.
+# Cua's published profile kit, scoped to its ABI packages at Omarchy's measured versions, plus a separately pinned Omarchy patch.
 # Normal reruns need a fresh build directory; makepkg -e reuses verified extracted trees.
 # Profile kit: original source bytes and separately committed packaging tooling.
 # shellcheck shell=bash disable=SC2034,SC2154
