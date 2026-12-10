@@ -93,8 +93,7 @@ reviewed|auto-merge|all` selects a lane; the shared workflow passes the lane
 for the dispatched `cadence`. These historical names select cadence, not
 whether the PR auto-merges. Packages that pin the same branch move in lockstep:
 if one of them fails to update, the run restores the others and reports the group as failed. A
-targeted sync includes the other packages watching that branch, so requesting
-only `omarchy-dev` also updates `omarchy-settings-dev`.
+targeted sync includes the other packages watching that branch.
 
 ### Enable unattended branch updates
 
@@ -178,7 +177,6 @@ in `origin` and has no effect on release selection.
 | `lmstudio-bin` | regex | [https://lmstudio.ai/download](https://lmstudio.ai/download) |
 | `localsend` | github | [localsend/localsend](https://github.com/localsend/localsend) |
 | `macbook12-spi-driver-dkms` | git_branch | [https://github.com/marc-git/macbook12-spi-driver.git](https://github.com/marc-git/macbook12-spi-driver.git) |
-| `omarchy-dev`, `omarchy-settings-dev` | git_branch (auto-merge) | [https://github.com/omacom/omarchy.git](https://github.com/omacom/omarchy.git) `quattro` |
 | `omasnap-git` | git_branch (auto-merge) | [https://github.com/omacom/omasnap.git](https://github.com/omacom/omasnap.git) `main` |
 | `minecraft-launcher` | archive | [https://launcher.mojang.com/download/Minecraft.deb](https://launcher.mojang.com/download/Minecraft.deb) |
 | `nautilus-dropbox` | github | [dropbox/nautilus-dropbox](https://github.com/dropbox/nautilus-dropbox) |

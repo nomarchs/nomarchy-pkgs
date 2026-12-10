@@ -527,8 +527,7 @@ prefixes remain unchanged so existing PRs keep receiving updates. The separate
 - **A red PR holds back only its own package.** Fix it on `master` or on the
   PR. The next run updates the PR if upstream moves again, and closes it once
   it conflicts with `master`. Packages pinned from the same upstream branch
-  (`omarchy-dev` and `omarchy-settings-dev`) share a PR, because they move in
-  lockstep.
+  share a PR, because they move in lockstep.
 - **A package with no upstream declaration or hook gets no upstream updates.**
   Bump it by PR.
 - `sync-upstream.yml` reports each completed run to Basecamp when

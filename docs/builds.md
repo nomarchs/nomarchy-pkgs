@@ -18,9 +18,8 @@ PR's packages do not see each other's fresh builds; they resolve from `edge`.
 4. Blocks consumers of a failed prerequisite while continuing independent
    builds.
 
-Isolation also lets the release and dev Omarchy pairs build in the same run:
-Flea can install `omarchy` without preventing `omarchy-dev` from installing
-its conflicting settings package in a different container.
+Isolation also lets packages that conflict with each other build in the same
+run, each in its own container.
 
 Pacman downloads are cached under `cache/pacman/<channel>/<arch>/` across
 containers and runs. The installed package database is never shared. Each
