@@ -14,9 +14,9 @@
 #    provenance only (empty between releases). nomarchy and
 #    nomarchy-settings must always carry identical _tag/_commit/pkgver/sha256sums.
 pkgname='nomarchy'
-_tag='v0.1.0rc1'
-_commit='e70b1799daef87449fa83bcd62e266c8a623c2b5'
-pkgver=0.1.0rc1
+_tag='v0.1.0rc2'
+_commit='6c10ac6fee2bf0643b4ef0d3f7d54657f3692888'
+pkgver=0.1.0rc2
 pkgrel=1
 pkgdesc='Beautiful, modern, and opinionated Arch Linux desktop, based on Omarchy by DHH'
 # The payload is architecture-independent, but the dependency set is not: the
@@ -101,7 +101,7 @@ if [[ -n "${NOMARCHY_SRC:-}" ]]; then
   sha256sums=()
 else
   source=("nomarchy::git+https://github.com/nomarchs/nomarchy.git#commit=${_commit}")
-  sha256sums=('ae24d05d90274b50e03fdc136b9441330f229d97d1565deb11c68368c3b2bef2')
+  sha256sums=('fe0179e4d6a88a0e18a006ec9d1de8fc93ef968f07fd9ea395942d32d649850f')
 fi
 
 prepare() {
