@@ -13,7 +13,7 @@ fail() { echo "FAIL: $1"; exit 1; }
 claim() {
   local root="$1" pkgdir
   for pkgdir in "$root"/*/; do
-    (cd "$pkgdir" && env -u OMARCHY_SRC bash -c '
+    (cd "$pkgdir" && env -u NOMARCHY_SRC bash -c '
       source ./PKGBUILD >/dev/null 2>&1 || exit 0
       names=("${pkgname[@]}")
       (( ${#names[@]} )) || names=("${pkgbase:-}")

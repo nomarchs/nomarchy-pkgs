@@ -1,5 +1,5 @@
 #cloud-config
-# Ephemeral GitHub Actions runner for omarchy-pkgs package builds.
+# Ephemeral GitHub Actions runner for nomarchy-pkgs package builds.
 #
 # Boots an Ubuntu droplet, installs docker and the runner, registers ONCE with
 # --ephemeral, runs exactly one job, then powers off. The controller (or the
@@ -9,7 +9,7 @@
 # Substitute before use:
 #   __REPO__            owner/name
 #   __RUNNER_TOKEN__    registration token (gh api -X POST repos/O/R/actions/runners/registration-token)
-#   __RUNNER_LABELS__   e.g. omarchy-builder
+#   __RUNNER_LABELS__   e.g. nomarchy-builder
 #   __RUNNER_VERSION__  e.g. 2.329.0
 
 # Operators can reach a builder by key while it lives; it powers off after

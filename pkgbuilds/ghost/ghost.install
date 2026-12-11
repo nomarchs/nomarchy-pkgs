@@ -1,12 +1,12 @@
 post_install() {
   cat <<'TEXT'
-Ghost's Omarchy UI is installed. Enable it in the graphical user's session:
+Ghost's Nomarchy UI is installed. Enable it in the graphical user's session:
 
-  mkdir -p ~/.config/omarchy/plugins
-  ln -sfn /usr/share/ghost/plugin ~/.config/omarchy/plugins/ferdousbhai.ghost
-  omarchy-shell shell rescanPlugins && omarchy plugin enable ferdousbhai.ghost
+  mkdir -p ~/.config/nomarchy/plugins
+  ln -sfn /usr/share/ghost/plugin ~/.config/nomarchy/plugins/ferdousbhai.ghost
+  nomarchy-shell shell rescanPlugins && nomarchy plugin enable ferdousbhai.ghost
 
-Summon it with `omarchy-shell shell toggle ferdousbhai.ghost`.
+Summon it with `nomarchy-shell shell toggle ferdousbhai.ghost`.
 Shell snippets are under /usr/share/doc/ghost/shell-contrib/.
 The runtime is managed separately; see /usr/share/doc/ghost/ARCH.md.
 TEXT
@@ -14,9 +14,9 @@ TEXT
 
 post_upgrade() {
   cat <<'TEXT'
-Ghost's Omarchy UI was upgraded. Reload its QML by restarting the shell:
+Ghost's Nomarchy UI was upgraded. Reload its QML by restarting the shell:
 
-  omarchy-restart-shell
+  nomarchy-restart-shell
 TEXT
 }
 
@@ -24,8 +24,8 @@ pre_remove() {
   cat <<'TEXT'
 Before removing the UI, disable and unlink its plugin in the graphical session:
 
-  omarchy plugin remove ferdousbhai.ghost --yes
-  omarchy-restart-shell
+  nomarchy plugin remove ferdousbhai.ghost --yes
+  nomarchy-restart-shell
 
 Removing only the UI leaves Ghost runtime and all owner data available.
 TEXT

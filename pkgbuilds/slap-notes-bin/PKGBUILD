@@ -1,7 +1,7 @@
 # Maintainer: FunnelFix <linda@sayhellotolinda.com>
 
 # Slap Notes publishes a plain Electron tree rather than an AppImage, so this
-# repackages the vendor tarball as-is. .omarchy/upstream.sh rewrites the version
+# repackages the vendor tarball as-is. .nomarchy/upstream.sh rewrites the version
 # and checksum below from the release feed the app updates itself from.
 
 pkgname=slap-notes-bin

@@ -3,7 +3,7 @@
 pkgname=monologue
 pkgver=0.3.1
 pkgrel=1
-pkgdesc='A simple, theme-synced webcam recorder for Omarchy'
+pkgdesc='A simple, theme-synced webcam recorder for Nomarchy'
 arch=('x86_64' 'aarch64')
 url='https://github.com/omacom/monologue'
 license=('MIT')

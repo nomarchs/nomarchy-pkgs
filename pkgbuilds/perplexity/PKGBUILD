@@ -1,7 +1,7 @@
 # Maintainer: Spencer Bull <spencer@omarchy.org>
 
-# Omarchy tracks Perplexity's own Debian repository, the feed the app updates
-# itself from. .omarchy/upstream.sh rewrites the version and checksums below
+# Nomarchy tracks Perplexity's own Debian repository, the feed the app updates
+# itself from. .nomarchy/upstream.sh rewrites the version and checksums below
 # from that repository's package index.
 
 pkgname=perplexity
@@ -63,7 +63,7 @@ optdepends=(
 makedepends=('libarchive')
 options=('!debug' '!strip')
 
-# Omarchy: the build image compresses with zstd at its default level. Maximum
+# Nomarchy: the build image compresses with zstd at its default level. Maximum
 # zstd buys roughly a third off this ~600 MB Electron tree for a few extra
 # minutes of build time -- worth it for a package this large on the fast ring,
 # same reasoning as openai-codex-desktop.

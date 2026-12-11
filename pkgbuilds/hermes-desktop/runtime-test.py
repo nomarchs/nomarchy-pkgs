@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory(prefix="hermes-runtime-check-") as temporary:
     destination = root / "scripts/desktop-update/posix.sh"
     destination.parent.mkdir(parents=True)
     shutil.copyfile(source / "scripts/desktop-update/posix.sh", destination)
-    # Omarchy's installer requires the patch and accepts an upstreamed fix
+    # Nomarchy's installer requires the patch and accepts an upstreamed fix
     # through its reverse check. Verify that path without changing the release.
     subprocess.run(["git", "apply", "--reverse", "--check", str(patch_file.resolve())], cwd=root, check=True)
 
@@ -80,9 +80,9 @@ def with_hermes_node_path(env=None):
     cli.write_text(forbidden)
     cli.chmod(0o755)
     (cli.parent / "python").symlink_to(sys.executable)
-    # The launcher used to call Omarchy's installer on every start; a launcher
+    # The launcher used to call Nomarchy's installer on every start; a launcher
     # that reaches for it, or for sudo, fails here.
-    for command in ("sudo", "omarchy-install-hermes-cli"):
+    for command in ("sudo", "nomarchy-install-hermes-cli"):
         target = mock_bin / command
         target.write_text(forbidden)
         target.chmod(0o755)
@@ -102,7 +102,7 @@ def with_hermes_node_path(env=None):
                           "home": str(home / ".hermes"), "store": store, "gpu": gpu,
                           "ozone": ozone, "cwd": str(home), "a11y": a11y, "ignore": ignore, "root": None,
                           "inherited": []}, result
-        assert not forbidden_output.exists(), "launcher invoked the Omarchy installer or sudo"
+        assert not forbidden_output.exists(), "launcher invoked the Nomarchy installer or sudo"
         output.unlink()
         return app
 

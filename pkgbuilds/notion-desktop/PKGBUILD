@@ -3,7 +3,7 @@
 # Notion ships its Linux app only as a Flatpak, from its own OSTree repository.
 # An OSTree commit's id is the SHA-256 of its commit object, so the checksums
 # below are the pinned commits: makepkg verifies the downloaded object against
-# them, and ostree verifies the signed tree under it. .omarchy/upstream.sh
+# them, and ostree verifies the signed tree under it. .nomarchy/upstream.sh
 # rewrites the version and commits from the repository's refs.
 
 pkgname=notion-desktop

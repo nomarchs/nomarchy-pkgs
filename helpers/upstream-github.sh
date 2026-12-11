@@ -1,7 +1,7 @@
 # Declarative upstream providers for bin/sync-upstream.
 #
 # A package whose upstream ships tagged GitHub releases needs no upstream.sh
-# hook: the whole feed is data, declared in .omarchy/package.json --
+# hook: the whole feed is data, declared in .nomarchy/package.json --
 #
 #   "upstream": {
 #     "github": "jdx/mise",

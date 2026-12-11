@@ -5,7 +5,7 @@ pkgrel=2
 # Upstream's own package release, embedded in the asset name. It is
 # packages.sh's "release=" and only moves when the packaging changes under
 # a version that has already shipped; pkgrel above is this package's own.
-# The asset templates in .omarchy/package.json carry the same number.
+# The asset templates in .nomarchy/package.json carry the same number.
 _relver=1
 pkgdesc="Layered image editor with PSD and Affinity support (binary release)"
 arch=(x86_64 aarch64)
@@ -17,7 +17,7 @@ license=(MIT)
 depends=(fontconfig freetype2 hicolor-icon-theme libxcb libxkbcommon
          libxkbcommon-x11 vulkan-icd-loader wayland)
 # A Vulkan ICD is needed to draw, but as a hard dependency makepkg -s would
-# resolve it to nvidia-utils in the build container; Omarchy installs the right
+# resolve it to nvidia-utils in the build container; Nomarchy installs the right
 # driver per machine. libheif is dlopen'd; everything else opens without it.
 optdepends=('vulkan-driver: GPU rendering (any Vulkan ICD, vulkan-swrast in software)'
             'libheif: HEIC import')

@@ -335,7 +335,7 @@ post_upgrade() {
     echo "        every output path, including streaming and"
     echo "        voxtype transcribe. If you use replacements with a"
     echo "        streaming engine, your output changes with this release."
-    echo "      * The Quickshell OSD follows Omarchy theme switches live,"
+    echo "      * The Quickshell OSD follows Nomarchy theme switches live,"
     echo "        and takes style packages and recipes:"
     echo "          voxtype info styles"
     echo "          voxtype config set osd.style <name>"

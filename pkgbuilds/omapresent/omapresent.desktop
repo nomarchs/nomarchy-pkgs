@@ -2,7 +2,7 @@
 Type=Application
 Name=Omapresent
 GenericName=Presentation Tool
-Comment=Dead-simple, Markdown-only presentation app for Omarchy
+Comment=Dead-simple, Markdown-only presentation app for Nomarchy
 Exec=omapresent %f
 Icon=omapresent
 Terminal=false

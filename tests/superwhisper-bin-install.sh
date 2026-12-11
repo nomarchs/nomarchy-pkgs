@@ -16,7 +16,7 @@ printf '%s %s\n' "${0##*/}" "$*" >> "$SUPERWHISPER_TEST_LOG"
 [[ $* != *is-active* ]]
 SH
 done
-cat > "$test_tmp/bin/omarchy-shell" <<'SH'
+cat > "$test_tmp/bin/nomarchy-shell" <<'SH'
 #!/bin/bash
 printf '%s %s\n' "${0##*/}" "$*" >> "$SUPERWHISPER_TEST_LOG"
 [[ $1 != "-q" ]] || exit 0
@@ -54,11 +54,11 @@ compgen -G "$HOME/.local/bin/superwhisper.before-opr.*" >/dev/null
 [[ $(cat "$XDG_CONFIG_HOME/superwhisper/preferences.json") == "retained preferences" ]]
 grep -Fxq 'systemctl --user disable --now superwhisper-update.timer' "$SUPERWHISPER_TEST_LOG"
 grep -Fxq 'systemctl --user restart superwhisper.service' "$SUPERWHISPER_TEST_LOG"
-[[ $(readlink "$XDG_CONFIG_HOME/omarchy/plugins/superwhisper-panel") == "/opt/superwhisper/assets/omarchy-plugin/superwhisper-panel" ]]
+[[ $(readlink "$XDG_CONFIG_HOME/nomarchy/plugins/superwhisper-panel") == "/opt/superwhisper/assets/omarchy-plugin/superwhisper-panel" ]]
 [[ $(readlink "$HOME/.agents/skills/superwhisper") == "/opt/superwhisper/assets/agent-skill/superwhisper" ]]
 bash "$ROOT/pkgbuilds/superwhisper-bin/setup-user"
-(( $(grep -c '^omarchy-shell shell putBarWidget ' "$SUPERWHISPER_TEST_LOG") == 3 ))
-[[ ! -e $XDG_CONFIG_HOME/superwhisper/omarchy-panel.pending ]]
+(( $(grep -c '^nomarchy-shell shell putBarWidget ' "$SUPERWHISPER_TEST_LOG") == 3 ))
+[[ ! -e $XDG_CONFIG_HOME/superwhisper/nomarchy-panel.pending ]]
 printf '%s\n' 'PASS: Superwhisper setup migrates portable wrappers with backups, preserves data, and keeps the panel placement'
 
 # A fresh install supplies the user launcher and current link the vendor panel
@@ -84,9 +84,9 @@ printf '%s\n' 'PASS: fresh Superwhisper setup uses the package and needs no pers
 # Missing shell cannot fail backend setup; placement retries next time.
 export HOME="$test_tmp/deferred" XDG_CONFIG_HOME="$test_tmp/deferred-config" XDG_DATA_HOME="$test_tmp/deferred-data"
 SUPERWHISPER_SHELL_ABSENT=1 bash "$ROOT/pkgbuilds/superwhisper-bin/setup-user" 2> "$test_tmp/panel-warning"
-[[ -f $XDG_CONFIG_HOME/superwhisper/omarchy-panel.pending ]]
+[[ -f $XDG_CONFIG_HOME/superwhisper/nomarchy-panel.pending ]]
 bash "$ROOT/pkgbuilds/superwhisper-bin/setup-user"
-[[ ! -e $XDG_CONFIG_HOME/superwhisper/omarchy-panel.pending ]]
+[[ ! -e $XDG_CONFIG_HOME/superwhisper/nomarchy-panel.pending ]]
 printf '%s\n' 'PASS: asynchronous panel discovery retries and unavailable shell does not abort setup'
 
 

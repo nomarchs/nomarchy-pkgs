@@ -19,7 +19,7 @@ for pkgdir in "$PKGBUILDS_DIR"/*/; do
   for arch in x86_64 aarch64; do
     # Sourced the way the build tooling reads recipes: CARCH set, the local
     # source override unset, so conditional and arch-suffixed arrays count.
-    sources=$(cd "$pkgdir" && env -u OMARCHY_SRC CARCH="$arch" bash -c '
+    sources=$(cd "$pkgdir" && env -u NOMARCHY_SRC CARCH="$arch" bash -c '
       source PKGBUILD >/dev/null 2>&1
       printf "%s\n" "${source[@]}" "${source_x86_64[@]}" "${source_aarch64[@]}"' 2>/dev/null) || {
       echo "FAIL: $package: PKGBUILD could not be sourced for $arch"

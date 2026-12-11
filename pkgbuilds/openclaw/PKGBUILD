@@ -3,17 +3,17 @@
 # Contributor: Evert Vorster <evorster@gmail.com>
 # Contributor: Emir-Eins <emir-eins@outlook.com>
 # Contributor: Wuxxin <wuxxin@gmail.com>
-# Followed here straight from the npm registry (see .omarchy/package.json), since
+# Followed here straight from the npm registry (see .nomarchy/package.json), since
 # upstream's release cadence outruns the AUR.
 #
-# This is the release Omarchy ships, not the OpenClaw that runs: a copy in /usr
+# This is the release Nomarchy ships, not the OpenClaw that runs: a copy in /usr
 # belongs to pacman, and `openclaw update` refuses to write there.
-# omarchy-install-openclaw-cli seeds a copy under ~/.openclaw from this tarball
+# nomarchy-install-openclaw-cli seeds a copy under ~/.openclaw from this tarball
 # with the installer that came in it, and that copy updates itself.
 
 pkgname=openclaw
 pkgver=2026.10.10
-pkgrel=1
+pkgrel=2
 pkgdesc='Multi-channel AI gateway with extensible messaging integrations'
 arch=(x86_64 aarch64)
 url=https://github.com/openclaw/openclaw
@@ -23,7 +23,7 @@ license=(MIT)
 # otherwise try to install with sudo.
 depends=(bash curl git)
 optdepends=(
-    'omarchy: sets up the self-updating OpenClaw under ~/.openclaw'
+    'nomarchy: sets up the self-updating OpenClaw under ~/.openclaw'
     '1password-cli: 1password skill'
     'ffmpeg: video-frames skill'
     'github-cli: github, gh-issues skills'

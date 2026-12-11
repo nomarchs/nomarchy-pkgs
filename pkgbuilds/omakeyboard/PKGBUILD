@@ -3,7 +3,7 @@
 pkgname=omakeyboard
 pkgver=0.1.0
 pkgrel=1
-pkgdesc='Keyboard remapping and shortcuts for Omarchy, built with Qt Quick'
+pkgdesc='Keyboard remapping and shortcuts for Nomarchy, built with Qt Quick'
 arch=('x86_64' 'aarch64')
 url='https://github.com/gabamnml/omakeyboard'
 license=('MIT')

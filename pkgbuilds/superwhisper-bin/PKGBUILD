@@ -3,7 +3,7 @@
 pkgname=superwhisper-bin
 pkgver=1.2.0
 _version=1.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Local and cloud voice dictation with Superwhisper'
 arch=('x86_64' 'aarch64')
 url='https://superwhisper.com'
@@ -35,11 +35,11 @@ source_x86_64=("superwhisper-$pkgver-x86_64.tar.zst::$_release_x86_64"
 source_aarch64=("superwhisper-$pkgver-aarch64.tar.zst::$_release_aarch64"
                 "superwhisper-$pkgver-aarch64.tar.zst.minisig::$_release_aarch64.minisig")
 sha256sums=('0672b5230ed6390f9168eaea009c6ce1e8838f0961a87888d9073d1e1db5267d'
-            '54a0fd574f2b123af24031e910fe0dc47be1d4c055ee5df775f1c681e6201c93'
+            '856e9d57fecdd063f38246b42e665ed66a1a3239e028e8545b0e4e46547edd6a'
             '8b9a2cb81a6ea015d663c9981ba67edafe934eb0e56904fab5030fbbfdd8506b'
             'c65169c8432223f26b072c8defe9ff65ef82c26be34cd92a9617ed112cb22570'
             'e67978d239e12a386ec335346b14e10cc7e3bed8b9b1d4bcbed4377f10d4695a'
-            '707f72caf6d906a3390703d604b3cd68024545d9a8e7aac546ff218230e1e0fd')
+            '17a366a53de20f7c1fcfe240064151dc7c83a3b9298faa3f96e2a520a7c475e1')
 sha256sums_x86_64=('28bc5758ed6cf42468b97ef940ec2a96b114e6b6ea03bcb2c04bc678857d02f0' 'b4dfc9470ce045a96d3e9ac2ac5be5a7eab5bfbc17aa986355e8b0673223e2f2')
 sha256sums_aarch64=('b00e38f203dd5b8c634b76dfd95c3112858fde6c904e788a3741981c0eae69f8' '825cd4177f644a19bd2779a12ca26f8ad835b6b2e9076d896d5be7fa0637d4a3')
 noextract=("superwhisper-$pkgver-$CARCH.tar.zst")
@@ -49,7 +49,7 @@ prepare() {
   bsdtar -xf "superwhisper-$pkgver-$CARCH.tar.zst"
   local bundle="superwhisper-omarchy-$CARCH-$_version"
   [[ $(< "$bundle/VERSION") == "$_version" ]] || return 1
-  # Qt 6.12 adds a Color type that shadows Omarchy's palette singleton.
+  # Qt 6.12 adds a Color type that shadows Nomarchy's palette singleton.
   python - "superwhisper-omarchy-$CARCH-$_version/app/assets/omarchy-plugin/superwhisper-panel" <<'PYTHON'
 from pathlib import Path
 import re
@@ -74,7 +74,7 @@ package() {
   local bundle="superwhisper-omarchy-$CARCH-$_version"
   install -dm755 "$pkgdir/opt/superwhisper"
   cp -a --no-preserve=ownership "$bundle/app/." "$pkgdir/opt/superwhisper/"
-  # Omarchy owns its Dictation menu; omit the portable installer's menu writer.
+  # Nomarchy owns its Dictation menu; omit the portable installer's menu writer.
   rm -f "$pkgdir/opt/superwhisper/scripts/omarchy-menu-rows.py"
   install -Dm755 superwhisper "$pkgdir/usr/bin/superwhisper"
   install -Dm644 superwhisper.service "$pkgdir/usr/lib/systemd/user/superwhisper.service"

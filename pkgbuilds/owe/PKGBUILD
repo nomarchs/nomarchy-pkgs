@@ -2,7 +2,7 @@
 pkgname=owe
 pkgver=0.2.13
 pkgrel=1
-pkgdesc="High-performance wallpaper engine for Omarchy (mp4, gif, stills)"
+pkgdesc="High-performance wallpaper engine for Nomarchy (mp4, gif, stills)"
 arch=('x86_64' 'aarch64')
 url="https://github.com/omacom/owe"
 license=('MIT')

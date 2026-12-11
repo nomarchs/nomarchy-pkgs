@@ -35,8 +35,8 @@ gh_api() {
   case "$path" in
     */actions/runs\?status=in_progress*) echo '{"workflow_runs":[]}' ;;
     */actions/runs\?*) jq -nc --argjson n "$QUEUED" '{workflow_runs: [range($n) | {id: .}]}' ;;
-    */actions/runs/*/jobs\?*) echo '{"jobs":[{"id":'"$(echo "$path" | cut -d/ -f6)"',"status":"queued","labels":["self-hosted","omarchy-builder"]}]}' ;;
-    */actions/runners\?*) jq -nc --argjson n "$BUSY" '{runners: [range($n) | {busy: true, labels: [{name: "omarchy-builder"}]}]}' ;;
+    */actions/runs/*/jobs\?*) echo '{"jobs":[{"id":'"$(echo "$path" | cut -d/ -f6)"',"status":"queued","labels":["self-hosted","nomarchy-builder"]}]}' ;;
+    */actions/runners\?*) jq -nc --argjson n "$BUSY" '{runners: [range($n) | {busy: true, labels: [{name: "nomarchy-builder"}]}]}' ;;
     */registration-token) echo '{"token":"T"}' ;;
   esac
 }
@@ -69,9 +69,9 @@ gh_api() {
     *runs?status=queued*page=1) jq -nc '{workflow_runs: [range(100) | {id: .}]}' ;;
     *runs?status=queued*page=2) echo '{"workflow_runs":[{"id":999}]}' ;;
     *runs?status=in_progress*) echo '{"workflow_runs":[{"id":999},{"id":1000}]}' ;;
-    *runs/999/jobs*page=1) jq -nc '{jobs: [range(100) | {id: .,status:"completed",labels:["omarchy-builder"]}]}' ;;
-    *runs/999/jobs*page=2) echo '{"jobs":[{"id":9991,"status":"queued","labels":["omarchy-builder"]}]}' ;;
-    *runs/1000/jobs*) echo '{"jobs":[{"id":10001,"status":"queued","labels":["omarchy-builder"]},{"id":10002,"status":"queued","labels":["ubuntu-latest"]},{"id":10003,"status":"in_progress","labels":["omarchy-builder"]}]}' ;;
+    *runs/999/jobs*page=1) jq -nc '{jobs: [range(100) | {id: .,status:"completed",labels:["nomarchy-builder"]}]}' ;;
+    *runs/999/jobs*page=2) echo '{"jobs":[{"id":9991,"status":"queued","labels":["nomarchy-builder"]}]}' ;;
+    *runs/1000/jobs*) echo '{"jobs":[{"id":10001,"status":"queued","labels":["nomarchy-builder"]},{"id":10002,"status":"queued","labels":["ubuntu-latest"]},{"id":10003,"status":"in_progress","labels":["nomarchy-builder"]}]}' ;;
     *jobs*) echo '{"jobs":[]}' ;;
     *) echo "Unexpected API request: $1" >&2; return 1 ;;
   esac
@@ -101,7 +101,7 @@ do_api() {
 }
 gh_api() { echo '{"token":"TOK"}'; }
 CANDIDATES=""; create_droplet >/dev/null
-jq -e '.tags == ["omarchy-builder"] and .size == "g5-32vcpu-64gb-50gb" and (.user_data | test("--token \"TOK\"")) and (.user_data | test("__") | not)' "$BODY_FILE" >/dev/null \
+jq -e '.tags == ["nomarchy-builder"] and .size == "g5-32vcpu-64gb-50gb" and (.user_data | test("--token \"TOK\"")) and (.user_data | test("__") | not)' "$BODY_FILE" >/dev/null \
   && echo "PASS: create body carries tag, size, substituted user-data" \
   || { echo "FAIL: create body"; jq . "$BODY_FILE" | head -20; exit 1; }
 

@@ -7,7 +7,7 @@ The first time you open it, it offers to put its widget in the bar
 
 Optional, per user:
 
-  A floating window, in ~/.config/hypr (Omarchy Quattro, Lua):
+  A floating window, in ~/.config/hypr (Nomarchy Quattro, Lua):
     o.window("^com\\.jankeesvw\\.OmarchyMeetingRecorder$", { float = true })
     o.window("^com\\.jankeesvw\\.OmarchyMeetingRecorder$", { size = { 480, 700 } })
     o.window("^com\\.jankeesvw\\.OmarchyMeetingRecorder$", { center = true })

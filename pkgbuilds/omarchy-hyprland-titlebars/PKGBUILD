@@ -3,12 +3,12 @@
 pkgname=omarchy-hyprland-titlebars
 pkgver=0.3.0
 pkgrel=5
-pkgdesc="Titlebars for Omarchy's floating workspaces"
+pkgdesc="Titlebars for floating workspaces in Nomarchy"
 arch=('x86_64' 'aarch64')
 url='https://github.com/omacom/omarchy-hyprland-titlebars'
 license=('BSD-3-Clause' 'MIT')
 # A Hyprland plugin only loads into the exact Hyprland build it was compiled
-# against. rebuild_on in .omarchy/package.json rebuilds it with every Hyprland,
+# against. rebuild_on in .nomarchy/package.json rebuilds it with every Hyprland,
 # and bin/sync-rebuilds moves these pins to the Hyprland it rebuilds against.
 depends=('glibc' 'libgcc' 'libstdc++' 'hyprlang' 'hyprutils')
 depends_x86_64=('hyprland=0.57.2')

@@ -2,7 +2,7 @@
 pkgname=omarchy-emacs
 pkgver=1.10.1
 pkgrel=2
-pkgdesc="Emacs integration for Omarchy with automatic theme and font syncing"
+pkgdesc="Emacs integration for Nomarchy with automatic theme and font syncing"
 arch=('any')
 url="https://github.com/scottjones/omarchy-emacs"
 license=('MIT')

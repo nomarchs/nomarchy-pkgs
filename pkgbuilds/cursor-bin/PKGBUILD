@@ -37,7 +37,7 @@ package() {
   fi
   bsdtar -xOf "${srcdir}/${deb}" data.tar.xz | tar -xJf - -C "$pkgdir" "${excludes[@]}"
   cd "$pkgdir"
-  # Disable Cursor's bundled updater; Omarchy manages updates via pacman (#238).
+  # Disable Cursor's bundled updater; Nomarchy manages updates via pacman (#238).
   sed -i '/^[[:space:]]*"\(backupUpdateUrl\|updateUrl\)":/d' \
     "${_app}/product.json"
   mv usr/share/zsh/{vendor-completions,site-functions}

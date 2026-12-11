@@ -9,14 +9,14 @@ Within one `bin/build` run, the build system handles dependencies between the
 packages it was asked to build. Everything else resolves from Arch's
 repositories: the builder does not read the published `[nomarchy]`
 repository, so a package that depends on another one built here is built in
-the same run, or in a later run with `OMARCHY_KEEP_BUILD_WORKSPACE=1` that
+the same run, or in a later run with `NOMARCHY_KEEP_BUILD_WORKSPACE=1` that
 keeps the earlier run's output.
 
 1. Plans dependency order once, including `depends`, `makedepends`,
    `checkdepends`, and their architecture-specific arrays.
 2. Builds each package in a fresh container. Installed packages and changes
    to the container's system files cannot carry over to the next build.
-3. Shares successful artifacts through the temporary `[omarchy-build]` repo,
+3. Shares successful artifacts through the temporary `[nomarchy-build]` repo,
    installing newly built prerequisites in each consumer's container.
 4. Blocks consumers of a failed prerequisite while continuing independent
    builds.
@@ -28,8 +28,8 @@ Pacman downloads are cached under `cache/pacman/<channel>/<arch>/` across
 containers and runs. The installed package database is never shared. Each
 container updates its base system before resolving build dependencies, so a
 cached builder image cannot cause a partial system upgrade. The existing
-`OMARCHY_KEEP_BUILD_WORKSPACE`, `OMARCHY_SKIP_BUILDER_IMAGE`, and
-`OMARCHY_DEFER_RUNTIME_DEPS` flags retain their behavior.
+`NOMARCHY_KEEP_BUILD_WORKSPACE`, `NOMARCHY_SKIP_BUILDER_IMAGE`, and
+`NOMARCHY_DEFER_RUNTIME_DEPS` flags retain their behavior.
 
 `tests/build-isolation.sh` exercises conflicting package pairs, failed
 prerequisites, resumed builds, cache replacement, and deferred dependencies
@@ -39,9 +39,9 @@ image `tests/build-isolation.Dockerfile` builds.
 
 ## Builder images
 
-`bin/build` builds its image, `omarchy-pkg-builder:latest-x86_64-edge`, from
+`bin/build` builds its image, `nomarchy-pkg-builder:latest-x86_64-edge`, from
 `build/` before every run (layer-cached, so an unchanged `build/` costs little).
-`OMARCHY_SKIP_BUILDER_IMAGE=1` uses the image already present instead, and
+`NOMARCHY_SKIP_BUILDER_IMAGE=1` uses the image already present instead, and
 `bin/clean-docker` removes the images and the build cache to force a fresh one.
 
 `bin/builder-image` builds a reusable image whose compatibility key contains

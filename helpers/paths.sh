@@ -1,4 +1,4 @@
-# Common path variables for Omarchy package build system
+# Common path variables for Nomarchy package build system
 # This file should be sourced after setting BUILD_ROOT
 
 # Default architecture and mirror

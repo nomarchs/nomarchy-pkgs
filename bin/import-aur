@@ -17,7 +17,7 @@ if [[ $# != 1 || ! $1 =~ ^[a-zA-Z0-9@_+][a-zA-Z0-9@._+-]*$ ]]; then
 fi
 package=$1
 package_dir="$PKGBUILDS_DIR/$package"
-metadata="$package_dir/.omarchy/package.json"
+metadata="$package_dir/.nomarchy/package.json"
 if [[ -f "$package_dir/PKGBUILD" ]]; then
   print_error "Refusing to replace the maintained recipe for $package"
   exit 1
@@ -31,10 +31,10 @@ if [[ ! $aur_package =~ ^[a-zA-Z0-9@_+][a-zA-Z0-9@._+-]*$ ]]; then
   print_error "Invalid AUR package name"
   exit 1
 fi
-# Refuse unrelated package files: an import only starts from .omarchy metadata.
+# Refuse unrelated package files: an import only starts from .nomarchy metadata.
 shopt -s dotglob nullglob
 for item in "$package_dir"/*; do
-  if [[ ${item##*/} != .omarchy ]]; then
+  if [[ ${item##*/} != .nomarchy ]]; then
     print_error "Initial import needs an empty package directory: $package_dir"
     exit 1
   fi
@@ -46,13 +46,13 @@ print_info "Importing $package from AUR package $aur_package..."
 git clone --quiet "https://aur.archlinux.org/${aur_package}.git" "$work/recipe"
 [[ -f "$work/recipe/PKGBUILD" ]] || { print_error "AUR package has no PKGBUILD"; exit 1; }
 commit=$(git -C "$work/recipe" rev-parse HEAD)
-rm -rf "$work/recipe/.git" "$work/recipe/.omarchy"
+rm -rf "$work/recipe/.git" "$work/recipe/.nomarchy"
 rm -f "$work/recipe/.SRCINFO" "$work/recipe/.gitignore"
-cp -a "$package_dir/.omarchy" "$work/recipe/.omarchy"
+cp -a "$package_dir/.nomarchy" "$work/recipe/.nomarchy"
 jq --arg name "$aur_package" --arg commit "$commit" '
   .source = "local" | .origin = {aur: $name, commit: $commit}
   | del(.aur, .upstream_commit)
-' "$metadata" > "$work/recipe/.omarchy/package.json"
+' "$metadata" > "$work/recipe/.nomarchy/package.json"
 # Stage on the same filesystem, restoring the metadata directory on failure.
 mv "$package_dir" "$work/original"
 if ! mv "$work/recipe" "$package_dir"; then

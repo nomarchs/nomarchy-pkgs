@@ -1,7 +1,7 @@
 pkgname=omakade
 pkgver=1.18.0
 pkgrel=1
-pkgdesc='A beautiful, local-first game library for Omarchy'
+pkgdesc='A beautiful, local-first game library for Nomarchy'
 arch=('x86_64' 'aarch64')
 url='https://btsouth.github.io/omakade/'
 license=('GPL-3.0-or-later' 'CC-BY-SA-3.0')

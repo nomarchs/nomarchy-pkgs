@@ -20,7 +20,7 @@ OFFICIAL_REPOS=" core extra multilib core-debug extra-debug "
 # The published repository is the floor a bumped pkgrel has to clear. Nomarchy
 # publishes one repository, [nomarchy], at <base>/nomarchy/<arch>/nomarchy.db;
 # both mirrors serve the same files.
-PUBLISHED_BASE_URL="${OMARCHY_PUBLISHED_BASE_URL:-https://pkgs1.nomarchy.dev}"
+PUBLISHED_BASE_URL="${NOMARCHY_PUBLISHED_BASE_URL:-https://pkgs1.nomarchy.dev}"
 PUBLISHED_REPO=nomarchy
 
 usage() {
@@ -30,7 +30,7 @@ Usage: $0 [PACKAGE...]
 Bump pkgrel for packages that have to be rebuilt when a dependency changes
 underneath them, rather than when their own source moves.
 
-A package opts in by naming those dependencies in .omarchy/package.json:
+A package opts in by naming those dependencies in .nomarchy/package.json:
 
   { "source": "aur", "sync": false, "rebuild_on": ["qt6-base"] }
 
@@ -68,7 +68,7 @@ checked-in recipe's once [$PUBLISHED_REPO] publishes it. Every architecture in
 CI_ARCHES that the package supports is considered.
 
 Published versions are read from $PUBLISHED_BASE_URL/$PUBLISHED_REPO/<arch>/$PUBLISHED_REPO.db
-(OMARCHY_PUBLISHED_BASE_URL overrides the base, e.g. https://pkgs2.nomarchy.dev).
+(NOMARCHY_PUBLISHED_BASE_URL overrides the base, e.g. https://pkgs2.nomarchy.dev).
 EOF
 }
 
@@ -450,7 +450,7 @@ sync_package() {
 
   local recorded
   if ! recorded=$(package_metadata_value "$package_dir" '.rebuilt_against' ""); then
-    print_error "  Could not read .omarchy/package.json for $package"
+    print_error "  Could not read .nomarchy/package.json for $package"
     ((++FAILED))
     return 0
   fi
@@ -487,8 +487,8 @@ sync_package() {
   pkgrel=$(pkgbuild_field "$package_dir" pkgrel)
 
   # An AUR-synced package gets its PKGBUILD replaced wholesale on the next sync,
-  # so the bump only survives as the dotted Omarchy suffix that sync-aur
-  # reapplies from .omarchy/package.json.
+  # so the bump only survives as the dotted Nomarchy suffix that sync-aur
+  # reapplies from .nomarchy/package.json.
   local suffix=""
   if package_sync_enabled "$package_dir"; then
     if [[ "$pkgrel" == *.* ]]; then
@@ -616,9 +616,9 @@ selftest_package() {
   local root="$1" name="$2" pkgrel="$3" metadata="$4" pkgver="${5:-1.0}" arches="${6:-x86_64}"
   local dir="$root/pkgbuilds/$name"
 
-  mkdir -p "$dir/.omarchy"
+  mkdir -p "$dir/.nomarchy"
   printf 'pkgname=%s\npkgver=%s\npkgrel=%s\narch=(%s)\n' "$name" "$pkgver" "$pkgrel" "$arches" > "$dir/PKGBUILD"
-  printf '%s\n' "$metadata" > "$dir/.omarchy/package.json"
+  printf '%s\n' "$metadata" > "$dir/.nomarchy/package.json"
 }
 
 selftest_pacman() {
@@ -736,7 +736,7 @@ cmd_self_test() {
   check "run succeeds" 0 "$(run_case "$root")"
   check "pkgrel bumped" 2 "$(pkgrel_of "$root/pkgbuilds/t-partial")"
   check "unrecorded trigger now recorded" "2-2" \
-    "$(jq -r '.rebuilt_against.x86_64["dep-b"]' "$root/pkgbuilds/t-partial/.omarchy/package.json")"
+    "$(jq -r '.rebuilt_against.x86_64["dep-b"]' "$root/pkgbuilds/t-partial/.nomarchy/package.json")"
 
   echo "Opting a package in buys a rebuild rather than a bare record:"
   root=$(selftest_root fresh)
@@ -746,7 +746,7 @@ cmd_self_test() {
   check "run succeeds" 0 "$(run_case "$root")"
   check "pkgrel bumped" 2 "$(pkgrel_of "$root/pkgbuilds/t-fresh")"
   check "trigger recorded" "1-1" \
-    "$(jq -r '.rebuilt_against.x86_64["dep-a"]' "$root/pkgbuilds/t-fresh/.omarchy/package.json")"
+    "$(jq -r '.rebuilt_against.x86_64["dep-a"]' "$root/pkgbuilds/t-fresh/.nomarchy/package.json")"
 
   echo "An unchanged package is left alone:"
   root=$(selftest_root current)
@@ -784,7 +784,7 @@ cmd_self_test() {
   check "run fails" 1 "$(run_case "$root")"
   check "pkgrel untouched" 1 "$(pkgrel_of "$root/pkgbuilds/t-floor")"
   check "record untouched" "0-0" \
-    "$(jq -r '.rebuilt_against["dep-a"]' "$root/pkgbuilds/t-floor/.omarchy/package.json")"
+    "$(jq -r '.rebuilt_against["dep-a"]' "$root/pkgbuilds/t-floor/.nomarchy/package.json")"
 
   echo "An AUR-synced package is bumped as a dotted suffix that sync-aur reapplies:"
   root=$(selftest_root aur)
@@ -794,7 +794,7 @@ cmd_self_test() {
   check "run succeeds" 0 "$(run_case "$root")"
   check "pkgrel suffixed" "3.1" "$(pkgrel_of "$root/pkgbuilds/t-aur")"
   check "suffix recorded for the next AUR sync" 1 \
-    "$(jq -r '.pkgrel.suffix' "$root/pkgbuilds/t-aur/.omarchy/package.json")"
+    "$(jq -r '.pkgrel.suffix' "$root/pkgbuilds/t-aur/.nomarchy/package.json")"
 
   echo "A dependency carried here is read from its recipe once the repository publishes it:"
   root=$(selftest_root carried)
@@ -807,7 +807,7 @@ cmd_self_test() {
   check "run succeeds" 0 "$(run_case "$root")"
   check "pkgrel bumped" 4 "$(pkgrel_of "$root/pkgbuilds/t-linked")"
   check "the carried version is recorded, not the distribution's" "0.15.1-1.1" \
-    "$(jq -r '.rebuilt_against.x86_64["t-carried"]' "$root/pkgbuilds/t-linked/.omarchy/package.json")"
+    "$(jq -r '.rebuilt_against.x86_64["t-carried"]' "$root/pkgbuilds/t-linked/.nomarchy/package.json")"
   check "a second run succeeds" 0 "$(run_case "$root")"
   unset SELFTEST_ARCHES
   check "a second run leaves it alone" 4 "$(pkgrel_of "$root/pkgbuilds/t-linked")"
@@ -822,7 +822,7 @@ cmd_self_test() {
   check "run succeeds" 0 "$(run_case "$root")"
   check "pkgrel untouched" 4 "$(pkgrel_of "$root/pkgbuilds/t-linked")"
   check "record untouched" "0.15.1-1.1" \
-    "$(jq -r '.rebuilt_against.x86_64["t-carried"]' "$root/pkgbuilds/t-linked/.omarchy/package.json")"
+    "$(jq -r '.rebuilt_against.x86_64["t-carried"]' "$root/pkgbuilds/t-linked/.nomarchy/package.json")"
 
   echo "A carried dependency whose repository database cannot be read fails the run:"
   root=$(selftest_root carried-unreadable)
@@ -838,7 +838,7 @@ cmd_self_test() {
 
   echo "A PKGBUILD that branches on CARCH at file scope still reads its version:"
   root=$(selftest_root carch-branch)
-  mkdir -p "$root/pkgbuilds/t-carch/.omarchy"
+  mkdir -p "$root/pkgbuilds/t-carch/.nomarchy"
   cat > "$root/pkgbuilds/t-carch/PKGBUILD" <<'PKG'
 pkgname=t-carch
 case "$CARCH" in
@@ -850,7 +850,7 @@ pkgver=1.0
 pkgrel=3
 arch=(x86_64 aarch64)
 PKG
-  echo '{"source":"local"}' > "$root/pkgbuilds/t-carch/.omarchy/package.json"
+  echo '{"source":"local"}' > "$root/pkgbuilds/t-carch/.nomarchy/package.json"
   check "pkgver read for x86_64" "1.0" "$(package_pkgbuild_var "$root/pkgbuilds/t-carch" pkgver x86_64)"
   check "pkgrel read for x86_64" "3" "$(package_pkgbuild_var "$root/pkgbuilds/t-carch" pkgrel x86_64)"
   check "arch-specific value follows CARCH" "arm64" "$(package_pkgbuild_var "$root/pkgbuilds/t-carch" _suffix aarch64)"

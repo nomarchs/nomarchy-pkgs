@@ -84,7 +84,7 @@ package() {
   # under the session's QT_QPA_PLATFORM="wayland;xcb"; it runs under xcb.
   sed -i '1a export QT_QPA_PLATFORM=xcb' "$pkgdir"/usr/bin/{wps,wpp,et,wpspdf,misc}
   install -Dm644 -t "$pkgdir/usr/share/applications" wps/usr/share/applications/*.desktop
-  # A handler ranking only KDE reads; Omarchy's own defaults decide.
+  # A handler ranking only KDE reads; Nomarchy's own defaults decide.
   sed -i '/^InitialPreference=/d' "$pkgdir"/usr/share/applications/*.desktop
   cp -a --no-preserve=ownership wps/usr/share/icons "$pkgdir/usr/share/"
   install -Dm644 -t "$pkgdir/usr/share/templates" wps/usr/share/templates/*.desktop
@@ -92,7 +92,7 @@ package() {
   install -Dm644 -t "$pkgdir/etc/xdg/menus/applications-merged" wps/etc/xdg/menus/applications-merged/wps-office.menu
 
   # Kingsoft's font substitutions apply only to the wps, wpp and et processes,
-  # so they leave Omarchy's fontconfig alone for every other application.
+  # so they leave Nomarchy's fontconfig alone for every other application.
   install -Dm644 -t "$pkgdir/usr/share/fontconfig/conf.avail" wps/etc/fonts/conf.avail/40-wps-office.conf
   install -d "$pkgdir/usr/share/fontconfig/conf.default"
   ln -s ../conf.avail/40-wps-office.conf "$pkgdir/usr/share/fontconfig/conf.default/40-wps-office.conf"
@@ -102,7 +102,7 @@ package() {
   #   (two are Hanyi's), which a system font directory offers to every app.
   # - usr/share/mime/packages/custom-wps-office.xml: it claims *.docx, *.xlsx,
   #   *.pptx and the other Office globs for WPS's own MIME types, which takes
-  #   those files away from the defaults Omarchy sets.
+  #   those files away from the defaults Nomarchy sets.
   # - the maintainer scripts: they write mimeapps.list defaults for every
   #   user, create world-writable directories under /opt and install an
   #   updater, none of which a package should do.

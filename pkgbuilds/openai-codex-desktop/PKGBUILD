@@ -1,7 +1,7 @@
 # Maintainer: David Heinemeier Hansson <david@hey.com>
 
-# Omarchy tracks OpenAI's own Debian repository rather than the AUR, which lags
-# behind releases that ship several times a week. .omarchy/upstream.sh rewrites
+# Nomarchy tracks OpenAI's own Debian repository rather than the AUR, which lags
+# behind releases that ship several times a week. .nomarchy/upstream.sh rewrites
 # the version and checksums below from that repository's package index.
 
 pkgname=openai-codex-desktop
@@ -57,7 +57,7 @@ provides=('chatgpt')
 conflicts=('chatgpt')
 options=('!debug' '!strip')
 
-# Omarchy: the build image compresses with zstd at its default level, which
+# Nomarchy: the build image compresses with zstd at its default level, which
 # leaves this 1.3 GB Electron tree at 447 MB. Maximum zstd takes it to 322 MB
 # for ~4 extra minutes of build time -- worth it for a package this large that
 # every user re-downloads on each of OpenAI's frequent releases.

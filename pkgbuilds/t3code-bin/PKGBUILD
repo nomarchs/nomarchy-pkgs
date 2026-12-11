@@ -1,9 +1,9 @@
 # Maintainer: David Heinemeier Hansson <david@hey.com>
 
-# T3 Code ships its Linux desktop as an AppImage, so Omarchy unpacks it and
+# T3 Code ships its Linux desktop as an AppImage, so Nomarchy unpacks it and
 # keeps only the Electron tree. AppRun, the compatibility libraries bundled for
 # distributions that do not ship their own, and the AppImage's icon shims are all
-# dead weight here. .omarchy/upstream.sh rewrites the version and checksums below
+# dead weight here. .nomarchy/upstream.sh rewrites the version and checksums below
 # from the release feeds the app updates itself from.
 
 pkgname=t3code-bin

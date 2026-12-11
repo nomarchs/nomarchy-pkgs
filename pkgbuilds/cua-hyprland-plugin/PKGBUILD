@@ -66,7 +66,7 @@ _verify() {
 _downstream() {
   _inputs || return 1
   python3 -B "$SRCDEST/downstream.py" "$1" \
-    --pristine "$srcdir/$_stem" --source "$srcdir/omarchy-source" \
+    --pristine "$srcdir/$_stem" --source "$srcdir/nomarchy-source" \
     --patch "$SRCDEST/downstream.patch" --manifest "$SRCDEST/DOWNSTREAM-PROVENANCE.json" \
     --kit "$srcdir/cua-profile-kit" --kit-sha256 "$_kit_sha256" \
     --archive "$srcdir/cua-profile-kit/${_stem}.tar.gz" --cxx "$_cxx" "${@:2}"
@@ -81,7 +81,7 @@ prepare() {
 build() {
   _verify || return 1
   _downstream check || return 1
-  cmake -S "$srcdir/omarchy-source" -B "$srcdir/build" -G Ninja \
+  cmake -S "$srcdir/nomarchy-source" -B "$srcdir/build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$_cxx" \
     -DPKG_CONFIG_EXECUTABLE=/usr/bin/pkgconf -DPKG_CONFIG_ARGN= \
     -DPKG_CONFIG_USE_CMAKE_PREFIX_PATH=OFF -DCMAKE_PREFIX_PATH= \

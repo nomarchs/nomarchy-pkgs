@@ -3,7 +3,7 @@
 pkgname=omafeed
 pkgver=0.2.6
 pkgrel=1
-pkgdesc='A native Rust RSS reader for Linux and Omarchy'
+pkgdesc='A native Rust RSS reader for Linux and Nomarchy'
 arch=('x86_64' 'aarch64')
 url='https://github.com/pch/omafeed'
 license=('MIT')

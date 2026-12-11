@@ -1,7 +1,7 @@
 # Maintainer: David Heinemeier Hansson <david@hey.com>
 
 # Upstream ships a release archive plus a SHA256SUMS manifest, which is what
-# the upstream feed in .omarchy/package.json follows. Chromium and ffmpeg are
+# the upstream feed in .nomarchy/package.json follows. Chromium and ffmpeg are
 # runtime dependencies found on PATH, never downloaded.
 
 pkgname=omarchy-billboard-generator

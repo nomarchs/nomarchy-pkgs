@@ -4,11 +4,11 @@
 # Prior art: Niko Lehtovirta's unpublished collie-bin PKGBUILD arrived at the same one-prefix
 # layout, and reading it confirmed the shape below. That is the whole of the relationship.
 #
-# ONE PKGBUILD serves two channels: the AUR, and Omarchy's own package repository
+# ONE PKGBUILD serves two channels: the AUR, and Nomarchy's own package repository
 # (omacom/omarchy-pkgs, which copies this file to pkgbuilds/collie-bin/PKGBUILD). The install root
 # is /opt/collie because that is the layout that repository expects of an application that ships a
 # whole tree — a thin /usr/bin symlink into /opt/<name> — and it is a layout the AUR is equally
-# happy with. See packaging/omarchy/README.md.
+# happy with. See packaging/nomarchy/README.md.
 
 # Collie ships a compiled Bun single-file executable in every GitHub release, so this package
 # downloads that tarball and installs it. Nothing is built here: no Bun, no git fetch, no
@@ -30,7 +30,7 @@ license=('MIT')
 #
 # `systemd` is NOT listed. `collie start` writes a `systemd --user` unit and drives it with
 # `systemctl --user`, and without one the CLI drops to its unsupervised tier — but systemd is the
-# init of every Arch and Omarchy host, so naming it buys nothing and Omarchy's repository does not
+# init of every Arch and Nomarchy host, so naming it buys nothing and Nomarchy's repository does not
 # carry bare `systemd` in a depends array.
 depends=('glibc' 'bash')
 
@@ -40,13 +40,13 @@ depends=('glibc' 'bash')
 # verb on PATH works regardless.
 optdepends=(
   'tailscale: publish the one managed front door with `collie serve` (the supported way to reach Collie from a phone)'
-  'herdr: read Herdr sessions from the phone — the multiplexer Omarchy ships, and one of the three Collie drives'
-  'tmux: mirror tmux sessions instead — one of the three multiplexers Collie drives, and Omarchy ships it too'
+  'herdr: read Herdr sessions from the phone — the multiplexer Nomarchy ships, and one of the three Collie drives'
+  'tmux: mirror tmux sessions instead — one of the three multiplexers Collie drives, and Nomarchy ships it too'
 )
 
 # What pacman prints after installing and upgrading, before a removal and after it. Print-only: it enables no unit,
 # links no plugin and writes no config, because every one of those is the operator's decision and
-# `collie start` is where they are made. omarchy-pkgs carries `.install` files beside the PKGBUILD
+# `collie start` is where they are made. nomarchy-pkgs carries `.install` files beside the PKGBUILD
 # and its sync keeps them, so one file serves both channels here too.
 install=collie-bin.install
 

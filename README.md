@@ -13,7 +13,7 @@ https://pkgs2.nomarchy.dev/nomarchy/x86_64/   (mirror of pkgs1)
 - **Architectures:** `x86_64` only. Recipes shared with upstream Omarchy keep
   their `aarch64` entries to stay close to upstream; nothing builds them.
 - **Recipes:** one directory per package in `pkgbuilds/<package>/`, with a
-  `PKGBUILD` and `.omarchy/package.json`.
+  `PKGBUILD` and `.nomarchy/package.json`.
 - **Origin:** a fork of Omarchy's `omarchy-pkgs`; see [UPSTREAM.md](UPSTREAM.md).
 
 ## Contribute a package
@@ -56,7 +56,7 @@ Questions and problems: open an issue on this repository.
      above `[nomarchy]`, so such a package is never installed.
      `bin/check-shadowed my-package` checks it.
 4. Declare where new releases come from in
-   `pkgbuilds/my-package/.omarchy/package.json`, so updates can be picked up
+   `pkgbuilds/my-package/.nomarchy/package.json`, so updates can be picked up
    with `bin/sync-upstream`. See [docs/upstream-sources.md](docs/upstream-sources.md).
 
    ```json
@@ -134,17 +134,17 @@ published must be what the recipes on `main` say.
    One run builds the named packages in dependency order, each in a fresh
    container; packages built in the same run resolve as each other's
    dependencies, everything else comes from Arch. A run starts by emptying
-   `build-output/edge/x86_64/`; with `OMARCHY_KEEP_BUILD_WORKSPACE=1` it keeps
+   `build-output/edge/x86_64/`; with `NOMARCHY_KEEP_BUILD_WORKSPACE=1` it keeps
    what an earlier run left there, so a series of runs collects its packages
    in one place and later runs can depend on earlier ones. (`edge` in the path
    is a leftover of upstream's builder layout; it has no meaning here.)
-2. **Pin the runtime pair**, when `omarchy` and `omarchy-settings` should
+2. **Pin the runtime pair**, when `nomarchy` and `nomarchy-settings` should
    move to a newer commit of [nomarchs/nomarchy](https://github.com/nomarchs/nomarchy),
-   then build both together (see [Pin omarchy and omarchy-settings](#pin-omarchy-and-omarchy-settings)):
+   then build both together (see [Pin nomarchy and nomarchy-settings](#pin-nomarchy-and-nomarchy-settings)):
 
    ```bash
-   bin/omarchy-pkgs pin --pr                       # main's tip, as a PR
-   bin/build --package omarchy omarchy-settings
+   bin/nomarchy-pkgs pin --pr                       # main's tip, as a PR
+   bin/build --package nomarchy nomarchy-settings
    ```
 
 3. **Publish** on nomarchs1: copy the built `*.pkg.tar.zst` files there and
@@ -162,36 +162,40 @@ Rules:
 
 - **Never reuse a published filename for different bytes.** Clients and
   mirrors keep the file they have. Bump `pkgrel` instead.
-- **Publish `omarchy` and `omarchy-settings` together.** `omarchy` depends on
-  the exact `omarchy-settings` version built from the same commit.
+- **Publish `nomarchy` and `nomarchy-settings` together.** `nomarchy` depends on
+  the exact `nomarchy-settings` version built from the same commit.
 - **Check after publishing.** Confirm the package and version are in the
   database on both mirrors.
 
 ## Maintainer tasks
 
-### Pin omarchy and omarchy-settings
+### Pin nomarchy and nomarchy-settings
 
-`omarchy` and `omarchy-settings` build the same commit of
+`nomarchy` and `nomarchy-settings` build the same commit of
 [nomarchs/nomarchy](https://github.com/nomarchs/nomarchy) and always carry
 identical `_tag`, `_commit`, `pkgver`, `pkgrel` and `sha256sums`.
-`bin/omarchy-pkgs pin` rewrites both:
+`bin/nomarchy-pkgs pin` rewrites both:
 
 ```bash
-bin/omarchy-pkgs pin --dry-run              # main's tip: show the diff, write nothing
-bin/omarchy-pkgs pin <commit|branch|tag>    # Rewrite both PKGBUILDs in the working tree
-bin/omarchy-pkgs pin <ref> --commit         # ... and commit them
-bin/omarchy-pkgs pin <ref> --pr             # ... push a branch (runtime-<short> when on main) and open a PR
-bin/omarchy-pkgs pin --rebuild              # Same commit again: bump pkgrel
+bin/nomarchy-pkgs pin --dry-run              # main's tip: show the diff, write nothing
+bin/nomarchy-pkgs pin <commit|branch|tag>    # Rewrite both PKGBUILDs in the working tree
+bin/nomarchy-pkgs pin <ref> --commit         # ... and commit them
+bin/nomarchy-pkgs pin <ref> --pr             # ... push a branch (runtime-<short> when on main) and open a PR
+bin/nomarchy-pkgs pin --rebuild              # Same commit again: bump pkgrel
 ```
 
-The version is `<base>.r<N>.g<short>`: `N` is
-`git rev-list --count --first-parent <commit>` in nomarchs/nomarchy, `short`
-the first seven characters of the commit, and `base` the `X.Y.Z` of the current
-`pkgver` (4.5.0; there are no release tags yet), or `--base X.Y.Z`. `_tag` stays
-empty. A new commit resets `pkgrel` to 1, and a version that does not sort
-after the current one is refused. The checksum of the git source comes from
-`makepkg -g`; the clone it needs is cached in `.srcdest/`. Without `--pr`
-nothing is pushed.
+The version comes from the release tags `v*` of nomarchs/nomarchy: `tag` is
+`git describe --tags --abbrev=0 --match 'v*' <commit>`, `N` is
+`git rev-list --count <tag>..<commit>` and `short` the first seven characters
+of the commit. On a tag the version is the tag without its `v` (`0.1.0rc2`) and
+`_tag` names the tag; between releases it is `<tag without v>.r<N>.g<short>`
+(`0.1.0rc1.r12.gabc1234`) and `_tag` is empty. Pre-release tags carry no
+separator (`v0.1.0rc2`, not `v0.1.0-rc2`), so pacman sorts
+`0.1.0rc1.r12.gabc1234` before `0.1.0rc2` and `0.1.0rc2` before `0.1.0`; a tag
+in another form is refused. A new commit resets `pkgrel` to 1, and a version
+that does not sort after the current one is refused. The checksum of the git
+source comes from `makepkg -g`; the clone it needs is cached in `.srcdest/`.
+Without `--pr` nothing is pushed.
 
 ### Check that a version is live
 
@@ -242,12 +246,12 @@ Each file in `tests/` runs on its own (`bash tests/<name>.sh`,
 `python3 tests/<name>.py`, `node --test tests/<name>.cjs`). Some need an Arch
 host (makepkg, repo-add, pacman); `tests/build-isolation.sh` needs Docker or
 Podman and the builder image. The tools carry their own self-tests:
-`bin/omarchy-pkgs self-test`, `bin/sync-rebuilds --self-test` and
+`bin/nomarchy-pkgs self-test`, `bin/sync-rebuilds --self-test` and
 `bin/sync-upstream self-test`.
 
 ## Package metadata
 
-`pkgbuilds/<package>/.omarchy/package.json`:
+`pkgbuilds/<package>/.nomarchy/package.json`:
 
 ```json
 { "source": "local" }
@@ -257,11 +261,11 @@ Podman and the builder image. The tools carry their own self-tests:
 | Field | Meaning |
 |---|---|
 | `source` | Always `local`. |
-| `upstream` | Where releases come from. Mutually exclusive with an `.omarchy/upstream.sh` hook. |
+| `upstream` | Where releases come from. Mutually exclusive with a `.nomarchy/upstream.sh` hook. |
 | `min_release_age` | Hold a new upstream release back this long (`"24h"`, `"2d"`). A release whose age cannot be proven fails the sync. |
 | `auto_merge` | `true` puts the package in `bin/sync-upstream`'s `auto-merge` lane (`--lane`), meant for an hourly sync. Needs an upstream declaration. |
 | `release_ring` | `fast` is upstream's channel setting. With one repository it changes nothing about publishing; it is kept so shared recipes stay close to upstream, and it still cannot be combined with `rebuild_on`. |
-| `pinned` | Version is set by `bin/omarchy-pkgs pin`. Used by `omarchy` and `omarchy-settings`. |
+| `pinned` | Version is set by `bin/nomarchy-pkgs pin`. Used by `nomarchy` and `nomarchy-settings`. |
 | `rebuild_on` | Packages whose version change forces a rebuild of this one. |
 | `rebuilt_against` | Written by `bin/sync-rebuilds`. Don't edit. |
 | `skip_build` | Leaves the package out of an unscoped `bin/build`; `--package` still builds it. |
@@ -271,7 +275,7 @@ Podman and the builder image. The tools carry their own self-tests:
 ## Layout
 
 ```
-pkgbuilds/<package>/           Recipe: PKGBUILD and .omarchy/package.json
+pkgbuilds/<package>/           Recipe: PKGBUILD and .nomarchy/package.json
 bin/                           Build, pin and sync tooling
 build/                         Builder image and the in-container build script
 helpers/                       Shell and Python shared by bin/

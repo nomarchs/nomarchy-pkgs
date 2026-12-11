@@ -8,8 +8,8 @@
 # The removal message is split in two. `pre_remove` runs while the files are still there, so it is
 # the only place a warning can still be acted on; `post_remove` reports what is left.
 #
-# The `:: ` prefix is the house style of omarchy-pkgs, which carries this file beside the PKGBUILD;
-# its sync strips only .SRCINFO and .gitignore. See packaging/omarchy/README.md.
+# The `:: ` prefix is the house style of nomarchy-pkgs, which carries this file beside the PKGBUILD;
+# its sync strips only .SRCINFO and .gitignore. See packaging/nomarchy/README.md.
 
 post_install() {
   echo ':: Start Collie with: collie start'

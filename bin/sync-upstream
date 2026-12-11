@@ -20,11 +20,11 @@ Usage: $0 [PACKAGE...]
 
 Update packages that track an upstream vendor release feed instead of the AUR.
 
-Packages opt in declaratively through "upstream" in .omarchy/package.json.
+Packages opt in declaratively through "upstream" in .nomarchy/package.json.
 Providers cover GitHub Releases with checksum manifests or API asset digests,
 semver-shaped git tags, npm dist-tags, and plain Debian Packages indexes. See
 docs/upstream-sources.md for the schemas. Anything outside those conventions may provide
-pkgbuilds/<package>/.omarchy/upstream.sh, a hook that reports JSON on stdout:
+pkgbuilds/<package>/.nomarchy/upstream.sh, a hook that reports JSON on stdout:
 
   {
     "pkgver": "1.2.3",
@@ -37,7 +37,7 @@ the unsuffixed sha256sums array. An empty object ({}) reports no update.
 When the reported version is newer than the checked-in one, pkgver and the
 listed checksum arrays are rewritten and pkgrel is reset to 1.
 
-A package may declare "min_release_age" in .omarchy/package.json ("24h", "2d",
+A package may declare "min_release_age" in .nomarchy/package.json ("24h", "2d",
 or bare seconds) to quarantine fresh releases until maintainers have had time
 to pull a bad or compromised one. The window is exported to the hook as
 MIN_RELEASE_AGE_SECONDS so it can select the newest release that has already
@@ -347,7 +347,7 @@ apply_release() {
 sync_package() {
   local package="$1"
   local package_dir="$PKGBUILDS_DIR/$package"
-  local hook="$package_dir/.omarchy/upstream.sh"
+  local hook="$package_dir/.nomarchy/upstream.sh"
 
   if [[ ! -f "$package_dir/PKGBUILD" ]]; then
     print_error "Package $package has no PKGBUILD"
@@ -355,7 +355,7 @@ sync_package() {
     return 0
   fi
 
-  if jq -e '.sync == false' "$package_dir/.omarchy/package.json" >/dev/null 2>&1; then
+  if jq -e '.sync == false' "$package_dir/.nomarchy/package.json" >/dev/null 2>&1; then
     print_info "Skipping $package: upstream updates held by sync=false"
     ((++SKIPPED))
     return 0
@@ -383,7 +383,7 @@ sync_package() {
 
   if [[ -z "$provider" && ! -f "$hook" ]]; then
     if [[ "$SPECIFIC_MODE" == true ]]; then
-      print_error "Package $package has neither an upstream declaration nor .omarchy/upstream.sh"
+      print_error "Package $package has neither an upstream declaration nor .nomarchy/upstream.sh"
       ((++FAILED))
     else
       print_info "Skipping $package: no upstream source"
@@ -394,7 +394,7 @@ sync_package() {
 
   local min_age
   if ! min_age=$(package_min_release_age_seconds "$package_dir"); then
-    print_error "Invalid min_release_age in $package_dir/.omarchy/package.json"
+    print_error "Invalid min_release_age in $package_dir/.nomarchy/package.json"
     ((++FAILED))
     return 0
   fi
@@ -432,7 +432,7 @@ sync_package() {
   elif ! release=$(cd "$package_dir" && PACKAGE_NAME="$package" \
       MIN_RELEASE_AGE_SECONDS="$min_age" \
       BYPASS_MIN_RELEASE_AGE="${BYPASS_MIN_RELEASE_AGE:-}" \
-      bash .omarchy/upstream.sh); then
+      bash .nomarchy/upstream.sh); then
     print_error "Upstream hook failed for $package"
     ((++FAILED))
     return 0
@@ -527,9 +527,9 @@ cmd_self_test() {
   }
 
   local pkg="$TEMP_DIR/selftest-pkg"
-  mkdir -p "$pkg/.omarchy"
+  mkdir -p "$pkg/.nomarchy"
   printf 'pkgver=1.0.0\npkgrel=1\n' > "$pkg/PKGBUILD"
-  cat > "$pkg/.omarchy/package.json" <<'EOF'
+  cat > "$pkg/.nomarchy/package.json" <<'EOF'
 {
   "source": "local",
   "min_release_age": "24h",
@@ -589,8 +589,8 @@ EOF
   check "bypass lifts the quarantine" "2.0.0" "$(jq -r '.pkgver // "<none>"' <<<"$out")"
   check "x86_64 checksum via * binary-mode prefix" "$sum_x20" "$(jq -r '.sha256sums.x86_64[0] // "<none>"' <<<"$out")"
 
-  cp "$pkg/.omarchy/package.json" "$pkg/normal.json"
-  jq '.upstream.latest_only = true' "$pkg/normal.json" > "$pkg/.omarchy/package.json"
+  cp "$pkg/.nomarchy/package.json" "$pkg/normal.json"
+  jq '.upstream.latest_only = true' "$pkg/normal.json" > "$pkg/.nomarchy/package.json"
   FIXTURE_RELEASES=$(jq -n --arg old "$old2d" '[
     {tag_name: "v1.9.0", published_at: $old, draft: false, prerelease: false},
     {tag_name: "v0.4.1-8", published_at: $old, draft: false, prerelease: false}
@@ -600,7 +600,7 @@ EOF
     "$sum_a19  ./tool-v1.9.0-arm64.tar.xz")
   out=$(github_upstream_release "$pkg" 0 2>/dev/null) || out="<error>"
   check "latest_only ignores incompatible historical tags" "1.9.0" "$(jq -r '.pkgver // "<none>"' <<<"$out")"
-  cp "$pkg/normal.json" "$pkg/.omarchy/package.json"
+  cp "$pkg/normal.json" "$pkg/.nomarchy/package.json"
   FIXTURE_RELEASES=$(jq -n --arg young "$young" --arg old2 "$old2d" --arg old3 "$old3d" '[
     {tag_name: "v2.0.0", published_at: $young, draft: false, prerelease: false},
     {tag_name: "v1.9.9", published_at: $old2,  draft: false, prerelease: true},
@@ -641,9 +641,9 @@ EOF
   # release API reports per asset, with nothing fetched beyond the feed.
   echo "Release API digests:"
   local digpkg="$TEMP_DIR/selftest-digests"
-  mkdir -p "$digpkg/.omarchy"
+  mkdir -p "$digpkg/.nomarchy"
   printf 'pkgver=1.0.0\npkgrel=1\n' > "$digpkg/PKGBUILD"
-  cat > "$digpkg/.omarchy/package.json" <<'EOF'
+  cat > "$digpkg/.nomarchy/package.json" <<'EOF'
 {
   "source": "local",
   "upstream": {
@@ -697,21 +697,21 @@ EOF
 
   # The provider enforces the declaration shape itself: scheduled runs reach
   # it without validate_package_metadata.
-  jq '.upstream.checksums = "SHASUMS256.txt"' "$digpkg/.omarchy/package.json" > "$digpkg/both.json"
-  cp "$digpkg/.omarchy/package.json" "$digpkg/good.json"
-  cp "$digpkg/both.json" "$digpkg/.omarchy/package.json"
+  jq '.upstream.checksums = "SHASUMS256.txt"' "$digpkg/.nomarchy/package.json" > "$digpkg/both.json"
+  cp "$digpkg/.nomarchy/package.json" "$digpkg/good.json"
+  cp "$digpkg/both.json" "$digpkg/.nomarchy/package.json"
   rc=0; github_upstream_release "$digpkg" 0 >/dev/null 2>&1 || rc=$?
   check "provider rejects checksums and digests together" "1" "$rc"
-  jq '.upstream.digests = "true"' "$digpkg/good.json" > "$digpkg/.omarchy/package.json"
+  jq '.upstream.digests = "true"' "$digpkg/good.json" > "$digpkg/.nomarchy/package.json"
   rc=0; github_upstream_release "$digpkg" 0 >/dev/null 2>&1 || rc=$?
   check "provider rejects a non-boolean digests" "1" "$rc"
-  cp "$digpkg/good.json" "$digpkg/.omarchy/package.json"
+  cp "$digpkg/good.json" "$digpkg/.nomarchy/package.json"
 
   echo "Ordered GitHub assets with supplemental sources:"
   local multipkg="$TEMP_DIR/selftest-multi-assets" multi_sum support_sum multi_vst
-  mkdir -p "$multipkg/.omarchy"
+  mkdir -p "$multipkg/.nomarchy"
   printf 'pkgver=1.0.0\npkgrel=1\n' > "$multipkg/PKGBUILD"
-  cat > "$multipkg/.omarchy/package.json" <<'EOF'
+  cat > "$multipkg/.nomarchy/package.json" <<'EOF'
 {
   "source": "local",
   "upstream": {
@@ -749,18 +749,18 @@ EOF
   multi_vst=0; validate_package_metadata "$multipkg" >/dev/null || multi_vst=$?
   check "GitHub asset lists and disjoint sources validate" "0" "$multi_vst"
   jq '.upstream.sources.x86_64 = ["https://example.test/duplicate"]' \
-    "$multipkg/.omarchy/package.json" > "$multipkg/overlap.json"
-  cp "$multipkg/.omarchy/package.json" "$multipkg/good.json"
-  cp "$multipkg/overlap.json" "$multipkg/.omarchy/package.json"
+    "$multipkg/.nomarchy/package.json" > "$multipkg/overlap.json"
+  cp "$multipkg/.nomarchy/package.json" "$multipkg/good.json"
+  cp "$multipkg/overlap.json" "$multipkg/.nomarchy/package.json"
   multi_vst=0; validate_package_metadata "$multipkg" >/dev/null || multi_vst=$?
   check "GitHub assets and sources cannot target the same checksum array" "1" "$multi_vst"
-  cp "$multipkg/good.json" "$multipkg/.omarchy/package.json"
+  cp "$multipkg/good.json" "$multipkg/.nomarchy/package.json"
 
   echo "Debian Packages provider:"
   local debpkg="$TEMP_DIR/selftest-debian" deb_sum deb_x_sum deb_a_sum deb_vst
-  mkdir -p "$debpkg/.omarchy"
+  mkdir -p "$debpkg/.nomarchy"
   printf 'pkgver=1.0.0\npkgrel=1\nsha256sums_x86_64=("old")\nsha256sums_aarch64=("old")\n' > "$debpkg/PKGBUILD"
-  cat > "$debpkg/.omarchy/package.json" <<'EOF'
+  cat > "$debpkg/.nomarchy/package.json" <<'EOF'
 {
   "source": "local",
   "upstream": {
@@ -845,10 +845,10 @@ EOF
 
   echo "Duration parser:"
   local agepkg="$TEMP_DIR/selftest-age"
-  mkdir -p "$agepkg/.omarchy"
+  mkdir -p "$agepkg/.nomarchy"
   check_age() {
     local json_value="$1" expected="$2" got
-    jq -n "{source: \"local\", min_release_age: $json_value}" > "$agepkg/.omarchy/package.json"
+    jq -n "{source: \"local\", min_release_age: $json_value}" > "$agepkg/.nomarchy/package.json"
     got=$(package_min_release_age_seconds "$agepkg") || got="<reject>"
     check "min_release_age $json_value" "$expected" "$got"
   }
@@ -867,46 +867,46 @@ EOF
   echo "Manifest validation:"
   printf 'pkgver=1.0.0\n' > "$agepkg/PKGBUILD"
   local vst
-  echo '{"source": "local", "upstream": false}' > "$agepkg/.omarchy/package.json"
+  echo '{"source": "local", "upstream": false}' > "$agepkg/.nomarchy/package.json"
   vst=0; validate_package_metadata "$agepkg" >/dev/null || vst=$?
   check "upstream: false is rejected" "1" "$vst"
-  echo '{"source": "local", "upstream": {"github": "example/tool"}}' > "$agepkg/.omarchy/package.json"
+  echo '{"source": "local", "upstream": {"github": "example/tool"}}' > "$agepkg/.nomarchy/package.json"
   vst=0; validate_package_metadata "$agepkg" >/dev/null || vst=$?
   check "upstream without checksums/assets is rejected" "1" "$vst"
-  echo '{"source": "local", "upstream": {"github": "example/tool", "checksums": "SHASUMS256.txt", "digests": true, "assets": {"x86_64": "a"}}}' > "$agepkg/.omarchy/package.json"
+  echo '{"source": "local", "upstream": {"github": "example/tool", "checksums": "SHASUMS256.txt", "digests": true, "assets": {"x86_64": "a"}}}' > "$agepkg/.nomarchy/package.json"
   vst=0; validate_package_metadata "$agepkg" >/dev/null || vst=$?
   check "upstream with both checksums and digests is rejected" "1" "$vst"
-  echo '{"source": "local", "upstream": {"github": "example/tool", "digests": "yes", "assets": {"x86_64": "a"}}}' > "$agepkg/.omarchy/package.json"
+  echo '{"source": "local", "upstream": {"github": "example/tool", "digests": "yes", "assets": {"x86_64": "a"}}}' > "$agepkg/.nomarchy/package.json"
   vst=0; validate_package_metadata "$agepkg" >/dev/null || vst=$?
   check "non-boolean digests is rejected" "1" "$vst"
-  echo '{"source": "local", "upstream": {"github": "example/tool", "checksums": false, "digests": true, "assets": {"x86_64": "a"}}}' > "$agepkg/.omarchy/package.json"
+  echo '{"source": "local", "upstream": {"github": "example/tool", "checksums": false, "digests": true, "assets": {"x86_64": "a"}}}' > "$agepkg/.nomarchy/package.json"
   vst=0; validate_package_metadata "$agepkg" >/dev/null || vst=$?
   check "checksums: false alongside digests is rejected" "1" "$vst"
-  echo '{"source": "local", "upstream": {"github": "example/tool", "checksums": "SUMS", "digests": null, "assets": {"x86_64": "a"}}}' > "$agepkg/.omarchy/package.json"
+  echo '{"source": "local", "upstream": {"github": "example/tool", "checksums": "SUMS", "digests": null, "assets": {"x86_64": "a"}}}' > "$agepkg/.nomarchy/package.json"
   vst=0; validate_package_metadata "$agepkg" >/dev/null || vst=$?
   check "digests: null is rejected" "1" "$vst"
-  echo '{"source": "local", "upstream": {"github": "example/tool", "checksums": "SUMS", "digests": false, "assets": {"x86_64": "a"}}}' > "$agepkg/.omarchy/package.json"
+  echo '{"source": "local", "upstream": {"github": "example/tool", "checksums": "SUMS", "digests": false, "assets": {"x86_64": "a"}}}' > "$agepkg/.nomarchy/package.json"
   vst=0; validate_package_metadata "$agepkg" >/dev/null || vst=$?
   check "digests: false beside a checksums manifest is accepted" "0" "$vst"
-  echo '{"source": "local", "upstream": {"github": "example/tool", "digests": false, "assets": {"x86_64": "a"}}}' > "$agepkg/.omarchy/package.json"
+  echo '{"source": "local", "upstream": {"github": "example/tool", "digests": false, "assets": {"x86_64": "a"}}}' > "$agepkg/.nomarchy/package.json"
   vst=0; validate_package_metadata "$agepkg" >/dev/null || vst=$?
   check "digests: false alone is rejected" "1" "$vst"
-  cp "$digpkg/.omarchy/package.json" "$agepkg/.omarchy/package.json"
+  cp "$digpkg/.nomarchy/package.json" "$agepkg/.nomarchy/package.json"
   vst=0; validate_package_metadata "$agepkg" >/dev/null || vst=$?
   check "the digests declaration shape is accepted" "0" "$vst"
-  echo '{"source":"local","upstream":{"github":"example/tool","git_tags":"https://example/tool.git","checksums":"sums","assets":{"any":"tool"}}}' > "$agepkg/.omarchy/package.json"
+  echo '{"source":"local","upstream":{"github":"example/tool","git_tags":"https://example/tool.git","checksums":"sums","assets":{"any":"tool"}}}' > "$agepkg/.nomarchy/package.json"
   vst=0; validate_package_metadata "$agepkg" >/dev/null || vst=$?
   check "multiple provider types are rejected" "1" "$vst"
-  cp "$pkg/.omarchy/package.json" "$agepkg/.omarchy/package.json"
+  cp "$pkg/.nomarchy/package.json" "$agepkg/.nomarchy/package.json"
   vst=0; validate_package_metadata "$agepkg" >/dev/null || vst=$?
   check "the real declaration shape is accepted" "0" "$vst"
 
   echo "Git-tag provider:"
   local tagpkg="$TEMP_DIR/selftest-tags" tag_sum remote_sum local_sum
-  mkdir -p "$tagpkg/.omarchy"
+  mkdir -p "$tagpkg/.nomarchy"
   printf 'pkgver=1.0.0\npkgrel=4\nsha256sums=("old" "old")\n' > "$tagpkg/PKGBUILD"
   printf 'local fixture\n' > "$tagpkg/local.patch"
-  cat > "$tagpkg/.omarchy/package.json" <<'EOF'
+  cat > "$tagpkg/.nomarchy/package.json" <<'EOF'
 {
   "source": "local",
   "upstream": {
@@ -936,9 +936,9 @@ EOF
 
   echo "npm provider:"
   local npmpkg="$TEMP_DIR/selftest-npm" npm_sum npm_tar_sum npm_notes_sum
-  mkdir -p "$npmpkg/.omarchy"
+  mkdir -p "$npmpkg/.nomarchy"
   printf 'pkgver=1.0.0\npkgrel=1\nsha256sums=("old" "old")\n' > "$npmpkg/PKGBUILD"
-  cat > "$npmpkg/.omarchy/package.json" <<'EOF'
+  cat > "$npmpkg/.nomarchy/package.json" <<'EOF'
 {
   "source": "local",
   "upstream": {
@@ -1031,9 +1031,9 @@ EOF
 
   # A malformed declaration must fail the run loudly, and still be discovered.
   local badpkg="$e2e_root/selftest-broken"
-  mkdir -p "$badpkg/.omarchy"
+  mkdir -p "$badpkg/.nomarchy"
   printf 'pkgver=1.0.0\npkgrel=1\n' > "$badpkg/PKGBUILD"
-  echo '{"source": "local", "upstream": false}' > "$badpkg/.omarchy/package.json"
+  echo '{"source": "local", "upstream": false}' > "$badpkg/.nomarchy/package.json"
   check "malformed upstream stays discoverable for scheduled runs" "yes" \
     "$(PKGBUILDS_DIR="$e2e_root" packages_for_upstream_sync | grep -qx selftest-broken && echo yes || echo no)"
   prev_failed=$FAILED
@@ -1041,10 +1041,10 @@ EOF
   check "malformed upstream fails the sync instead of skipping" "1" "$((FAILED - prev_failed))"
   FAILED=0
 
-  if ! bash "$BUILD_ROOT/pkgbuilds/cua-driver-bin/.omarchy/upstream-test.sh"; then
+  if ! bash "$BUILD_ROOT/pkgbuilds/cua-driver-bin/.nomarchy/upstream-test.sh"; then
     failures=$((failures + 1))
   fi
-  if ! bash "$BUILD_ROOT/pkgbuilds/tmog-bin/.omarchy/upstream-test.sh"; then
+  if ! bash "$BUILD_ROOT/pkgbuilds/tmog-bin/.nomarchy/upstream-test.sh"; then
     failures=$((failures + 1))
   fi
 
@@ -1065,8 +1065,8 @@ fi
 # Packages that pin the same upstream branch move together or not at all.
 # The watch reads one shared clone per run, so they only disagree when one
 # package's update failed after the tip was chosen (a checksum fetch, say).
-# Leaving the other one advanced would ship omarchy-dev and
-# omarchy-settings-dev from different commits, which is exactly the skew the
+# Leaving the other one advanced would ship nomarchy-dev and
+# nomarchy-settings-dev from different commits, which is exactly the skew the
 # release pair's lockstep guard exists to prevent. Restore the packages that
 # moved and count the group as failed; the next run tries again.
 declare -A BEFORE_SYNC=()
@@ -1084,7 +1084,7 @@ branch_watch_key() {
   jq -r '
     (.upstream.watch? | objects | select(has("git_branch")))
     | "\(.git_branch)#\(.branch)"
-  ' "$package_dir/.omarchy/package.json" 2>/dev/null
+  ' "$package_dir/.nomarchy/package.json" 2>/dev/null
 }
 
 enforce_branch_lockstep() {

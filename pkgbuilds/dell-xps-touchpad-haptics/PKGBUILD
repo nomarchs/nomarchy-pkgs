@@ -2,8 +2,8 @@
 
 pkgname=dell-xps-touchpad-haptics
 pkgver=1.0.0
-pkgrel=5
-pkgdesc="Synaptics haptic touchpad presets for Dell XPS on Omarchy"
+pkgrel=6
+pkgdesc="Synaptics haptic touchpad presets for Dell XPS on Nomarchy"
 arch=('x86_64')
 url="https://github.com/omacom-io/omarchy-pkgs"
 license=('MIT')

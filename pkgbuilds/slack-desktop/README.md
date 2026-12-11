@@ -1,6 +1,6 @@
 # Slack Desktop
 
-Slack publishes Linux builds for x86_64 only. On x86_64 this package installs that `.deb` unchanged, replacing the AUR `slack-desktop` recipe with one Omarchy controls. On AArch64 it runs the same application code on the AArch64 build of the Electron release Slack ships with, so `slack-desktop` resolves to a working package on ARM Omarchy installs too. Everything below applies to the AArch64 build only.
+Slack publishes Linux builds for x86_64 only. On x86_64 this package installs that `.deb` unchanged, replacing the AUR `slack-desktop` recipe with one Nomarchy controls. On AArch64 it runs the same application code on the AArch64 build of the Electron release Slack ships with, so `slack-desktop` resolves to a working package on ARM Nomarchy installs too. Everything below applies to the AArch64 build only.
 
 ## Electron version
 
@@ -19,4 +19,4 @@ Three are required while Slack boots on Linux and are replaced by JavaScript:
 
 ## Validation
 
-Installed and used on an aarch64 Omarchy machine (N1x). Features listed above as unavailable were not expected to work and were not checked.
+Installed and used on an aarch64 Nomarchy machine (N1x). Features listed above as unavailable were not expected to work and were not checked.

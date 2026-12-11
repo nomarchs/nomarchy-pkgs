@@ -225,7 +225,7 @@ failed=0
 
 if ((undeclared > 0)); then
   print_error "$undeclared shadowed name(s) are not in ${SHADOW_LIST#"$BUILD_ROOT/"}"
-  echo "Drop their recipes, or list them with the reason Omarchy carries its own build."
+  echo "Drop their recipes, or list them with the reason Nomarchy carries its own build."
   failed=1
 fi
 

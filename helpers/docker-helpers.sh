@@ -1,4 +1,4 @@
-# Container engine helpers for Omarchy package build system
+# Container engine helpers for Nomarchy package build system
 
 container_engine_supported() {
   [[ "$CONTAINER_ENGINE" == "docker" || "$CONTAINER_ENGINE" == "podman" ]]
@@ -61,7 +61,7 @@ build_docker_image() {
   local arch="${2:-x86_64}"
   local mirror="${3:-edge}"
   local platform=""
-  local image_tag="omarchy-pkg-builder:latest-$arch-$mirror"
+  local image_tag="nomarchy-pkg-builder:latest-$arch-$mirror"
 
   case "$arch" in
     x86_64) platform="linux/amd64" ;;
